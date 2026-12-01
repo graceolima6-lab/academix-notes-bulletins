@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcadémiX — Gestion des Notes & Bulletins</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              950: '#0F172A',
+              900: '#1E1B4B',
+              800: '#1E293B',
+              600: '#2563EB',
+              500: '#3B82F6',
+              400: '#60A5FA',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px -1px rgba(15, 23, 42, 0.03)',
+            'card': '0 10px 30px -5px rgba(30, 27, 75, 0.08)',
+            'glow': '0 0 25px rgba(37, 99, 235, 0.25)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+
+    /* Mobile Frame Simulation */
+    .mobile-frame-active {
+      max-width: 430px !important;
+      margin: 1.5rem auto !important;
+      border-radius: 2.75rem !important;
+      border: 10px solid #0F172A !important;
+      box-shadow: 0 25px 60px -12px rgba(15, 23, 42, 0.35), 0 0 0 2px rgba(148, 163, 184, 0.25) !important;
+      min-height: 780px !important;
+      overflow: hidden !important;
+      position: relative;
+    }
+
+    /* Print / PDF Bulletin Styling */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-bulletin, #printable-bulletin * {
+        visibility: visible;
+      }
+      #printable-bulletin {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 20px;
+        background: #ffffff !important;
+        color: #0F172A !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+
+<body class="antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
+
+  <!-- TOP UTILITY BAR (View Mode Switcher & Quick Demo Access) -->
+  <div class="no-print bg-slate-950 text-slate-200 text-xs py-2 px-4 border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="font-semibold tracking-wide text-white">AcadémiX Suite</span>
+        <span class="hidden sm:inline text-slate-400">• Plateforme de Gestion Académique, Notes & Bulletins</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- View Mode Toggle: Web vs Mobile -->
+        <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800" role="group" aria-label="Mode d'affichage">
+          <button id="btn-mode-web" onclick="setViewMode('web')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+            <span>Vue Web</span>
+          </button>
+          <button id="btn-mode-mobile" onclick="setViewMode('mobile')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            <span>Aperçu Mobile</span>
+          </button>
+        </div>
+
+        <!-- Dark mode toggle -->
+        <button onclick="toggleDarkMode()" title="Changer le thème" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+          <i id="theme-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: LANDING / AUTHENTICATION PORTAL (CLIENT SHOWCASE)            -->
+  <!-- ===================================================================== -->
+  <div id="landing-view" class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/40 flex flex-col justify-between">
+    <div id="app-shell-landing" class="transition-all duration-300 w-full">
+      <!-- Navbar -->
+      <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-950 via-blue-600 to-blue-400 flex items-center justify-center text-white shadow-lg shadow-blue-600/20">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-display font-extrabold text-xl tracking-tight text-slate-900 dark:text-white">Académi<span class="text-blue-600">X</span></span>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 -mt-0.5">Gestion des Notes & Bulletins</p>
+          </div>
+        </div>
+
+        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <a href="#fonctionnalites" class="hover:text-blue-600 transition">Fonctionnalités</a>
+          <a href="#apercu-metier" class="hover:text-blue-600 transition">Flux Académique</a>
+          <a href="#roles" class="hover:text-blue-600 transition">Rôles & Accès</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <button onclick="focusLoginCard()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 dark:bg-blue-600 text-white hover:bg-slate-800 dark:hover:bg-blue-500 transition shadow-sm">
+            Connexion
+          </button>
+        </div>
+      </header>
+
+      <!-- Hero Section -->
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <!-- Left Value Proposition -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-600/10 dark:bg-blue-500/15 border border-blue-600/20 text-blue-700 dark:text-blue-300 text-xs font-semibold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Architecture Académique Moderne • Calcul Automatique & Bulletins PDF</span>
+            </div>
+
+            <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+              Pilotez les <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400">notes, moyennes</span> et bulletins officiels sans erreur.
+            </h1>
+
+            <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+              Une solution complète et intuitive pensée pour l'administration, les enseignants et les étudiants : gestion des promotions, saisie des notes avec pondération automatique, calcul instantané des crédits et mentions, et édition de bulletins prêts à imprimer.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3.5 pt-1">
+              <button onclick="quickDemoLogin('admin')" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/25 transition">
+                <span>Explorer l'Application</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+              <a href="#fonctionnalites" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition">
+                <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
+                <span>Découvrir les Modules</span>
+              </a>
+            </div>
+
+            <!-- Key Highlights -->
+            <div class="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 dark:border-slate-800">
+              <div>
+                <p class="font-display text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">100%</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Calcul automatique des moyennes & mentions</p>
+              </div>
+              <div>
+                <p class="font-display text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">3 Rôles</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Admin, Enseignant & Étudiant sécurisés</p>
+              </div>
+              <div>
+                <p class="font-display text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">PDF Pro</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Bulletins officiels prêts à imprimer</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Authentication & Instant Role Access Card -->
+          <div id="login-card-container" class="lg:col-span-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 shadow-card border border-slate-200/80 dark:border-slate-800">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <h2 class="font-display text-xl font-bold text-slate-900 dark:text-white">Connexion au Portail</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Choisissez un profil ou saisissez vos identifiants</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  Accès Actif
+                </span>
+              </div>
+
+              <!-- 1-Click Role Selector -->
+              <div id="roles" class="grid grid-cols-3 gap-2 mb-5">
+                <button type="button" onclick="selectRolePreset('admin')" id="preset-admin" class="role-preset-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 transition">
+                  <i data-lucide="shield-check" class="w-5 h-5"></i>
+                  <span class="text-xs font-bold">Admin</span>
+                </button>
+                <button type="button" onclick="selectRolePreset('teacher')" id="preset-teacher" class="role-preset-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-400 text-slate-600 dark:text-slate-300 transition">
+                  <i data-lucide="user-check" class="w-5 h-5"></i>
+                  <span class="text-xs font-bold">Enseignant</span>
+                </button>
+                <button type="button" onclick="selectRolePreset('student')" id="preset-student" class="role-preset-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-400 text-slate-600 dark:text-slate-300 transition">
+                  <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                  <span class="text-xs font-bold">Étudiant</span>
+                </button>
+              </div>
+
+              <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Adresse e-mail ou Matricule</label>
+                  <div class="relative">
+                    <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="login-email" type="text" value="admin@academix.edu" required class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Mot de passe</label>
+                  <div class="relative">
+                    <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="login-password" type="password" value="••••••••••••" required class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                  </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
+                  <span>Se connecter à l'espace</span>
+                  <i data-lucide="log-in" class="w-4 h-4"></i>
+                </button>
+              </form>
+
+              <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span id="role-hint">Rôle actif : <strong>Administrateur Académique</strong></span>
+                <button type="button" onclick="quickDemoLogin(currentPresetRole)" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">
+                  Entrée rapide →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Features Grid -->
+        <section id="fonctionnalites" class="mt-20">
+          <div class="text-center max-w-2xl mx-auto mb-12">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Fonctionnalités Clés</span>
+            <h2 class="font-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1.5">Tout le cycle académique réuni</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Conçu pour simplifier la vie des directions académiques, des corps enseignants et des étudiants.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft hover:-translate-y-0.5 transition">
+              <div class="w-11 h-11 rounded-xl bg-blue-600/10 text-blue-600 flex items-center justify-center mb-4">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Gestion des Étudiants</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Ajout, modification, recherche multicritère, filtrage par promotion et suivi des dossiers individuels.</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft hover:-translate-y-0.5 transition">
+              <div class="w-11 h-11 rounded-xl bg-indigo-600/10 text-indigo-600 flex items-center justify-center mb-4">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Cours & Enseignants</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Attribution des unités d'enseignement, pondérations (CC / Examen), crédits horaires et affectation des enseignants.</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft hover:-translate-y-0.5 transition">
+              <div class="w-11 h-11 rounded-xl bg-emerald-600/10 text-emerald-600 flex items-center justify-center mb-4">
+                <i data-lucide="calculator" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Saisie & Calcul Automatique</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Saisie rapide des notes par l'enseignant avec calcul instantané des moyennes pondérées, crédits validés et mentions.</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft hover:-translate-y-0.5 transition">
+              <div class="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center mb-4">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Édition des Bulletins PDF</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Génération de bulletins académiques structurés avec moyenne générale, décision du jury et export PDF prêt à imprimer.</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft hover:-translate-y-0.5 transition">
+              <div class="w-11 h-11 rounded-xl bg-purple-600/10 text-purple-600 flex items-center justify-center mb-4">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Tableau de Bord Analytique</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Indicateurs clés en temps réel : taux de réussite, moyenne de promotion, répartition des mentions et alertes.</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft hover:-translate-y-0.5 transition">
+              <div class="w-11 h-11 rounded-xl bg-rose-600/10 text-rose-600 flex items-center justify-center mb-4">
+                <i data-lucide="shield" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Sécurité Multi-Rôles</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Contrôle strict des permissions selon le profil connecté : administration globale, saisie enseignante ou consultation étudiante.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Workflow Preview Strip -->
+        <section id="apercu-metier" class="mt-20 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200/80 dark:border-slate-800 shadow-card">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Parcours Métier</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">De la saisie des notes au bulletin officiel</h2>
+            </div>
+            <button onclick="quickDemoLogin('teacher')" class="self-start md:self-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-blue-600 text-white hover:opacity-90 transition">
+              Tester la saisie des notes →
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold mb-3">01</span>
+              <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">Paramétrage</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">Création des étudiants, des cours, des pondérations et des enseignants.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold mb-3">02</span>
+              <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">Saisie des Notes</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">L'enseignant renseigne les notes de contrôle continu et d'examen par matière.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-bold mb-3">03</span>
+              <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">Calcul des Moyennes</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">Calcul automatique par cours, moyenne générale pondérée et attribution des mentions.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-600 text-white text-xs font-bold mb-3">04</span>
+              <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">Édition Bulletin</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">Génération d'un bulletin propre, vérifiable et exportable en PDF en un clic.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="no-print border-t border-slate-200 dark:border-slate-800 py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+      AcadémiX • Système de Gestion Académique, Notes & Bulletins — Interface Web & Mobile
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: AUTHENTICATED APPLICATION WORKSPACE                         -->
+  <!-- ===================================================================== -->
+  <div id="app-view" class="hidden min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
+    <div id="app-shell-workspace" class="transition-all duration-300 flex-1 flex flex-col lg:flex-row w-full max-w-[1600px] mx-auto">
+
+      <!-- SIDEBAR NAVIGATION (Desktop) -->
+      <aside id="desktop-sidebar" class="no-print hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
+        <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-950 via-blue-600 to-blue-400 flex items-center justify-center text-white shadow-sm">
+              <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="font-display font-extrabold text-lg text-slate-900 dark:text-white">Académi<span class="text-blue-600">X</span></span>
+              <span id="sidebar-role-badge" class="block text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Administrateur</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="sidebar-nav-items">
+          <!-- Populated dynamically based on role -->
+        </div>
+
+        <!-- User Profile Footer in Sidebar -->
+        <div class="p-3.5 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+            <div id="user-avatar" class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">AD</div>
+            <div class="min-w-0 flex-1">
+              <p id="user-display-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">Direction Académique</p>
+              <p id="user-display-role" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Administrateur</p>
+            </div>
+            <button onclick="logout()" title="Déconnexion" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MOBILE DRAWER SIDEBAR -->
+      <div id="mobile-drawer-backdrop" onclick="toggleMobileDrawer(false)" class="no-print fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 hidden"></div>
+      <aside id="mobile-drawer" class="no-print fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 z-50 transform -translate-x-full transition-transform duration-200 flex flex-col border-r border-slate-200 dark:border-slate-800">
+        <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+            </div>
+            <span class="font-display font-extrabold text-base text-slate-900 dark:text-white">Académi<span class="text-blue-600">X</span></span>
+          </div>
+          <button onclick="toggleMobileDrawer(false)" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="mobile-nav-items" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto"></div>
+        <div class="p-3.5 border-t border-slate-100 dark:border-slate-800">
+          <button onclick="logout()" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center gap-2">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Se déconnecter</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT COLUMN -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header -->
+        <header class="no-print h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+          <div class="flex items-center gap-3">
+            <button onclick="toggleMobileDrawer(true)" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" id="hamburger-btn">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div>
+              <h1 id="page-title" class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">Tableau de bord</h1>
+              <p id="page-subtitle" class="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Vue globale des performances académiques</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <!-- Quick Role Switcher inside app -->
+            <div class="hidden sm:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+              <button onclick="switchRole('admin')" id="top-role-admin" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Admin</button>
+              <button onclick="switchRole('teacher')" id="top-role-teacher" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Enseignant</button>
+              <button onclick="switchRole('student')" id="top-role-student" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Étudiant</button>
+            </div>
+
+            <button onclick="navigateTo('bulletins')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span class="hidden md:inline">Bulletins</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Dynamic Route Container -->
+        <main id="route-container" class="flex-1 p-4 sm:p-6 lg:p-7 space-y-6 pb-20 lg:pb-8">
+          <!-- Views rendered here by JS -->
+        </main>
+
+        <!-- Bottom Navigation Bar (Visible in Mobile Preview Mode or Small Screens) -->
+        <nav id="bottom-nav" class="no-print lg:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around z-30">
+          <!-- Populated dynamically -->
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS (Add/Edit Student, Course, Teacher)                           -->
+  <!-- ===================================================================== -->
+  <div id="crud-modal" class="no-print fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="font-display font-bold text-lg text-slate-900 dark:text-white">Formulaire</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="modal-form" onsubmit="handleModalSubmit(event)" class="space-y-4">
+        <div id="modal-fields" class="space-y-3.5"></div>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            Annuler
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-20 lg:bottom-6 right-6 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="flex items-center gap-2.5 bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-white"></i>
+      <span id="toast-message">Action effectuée</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION STATE & BUSINESS LOGIC                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. INITIAL STATE & SAMPLE DATASET
+    // -----------------------------------------------------------------------
+    let currentRole = 'admin'; // 'admin' | 'teacher' | 'student'
+    let currentPresetRole = 'admin';
+    let currentRoute = 'dashboard';
+    let viewMode = 'web'; // 'web' | 'mobile'
+    let isLoggedIn = false;
+
+    let modalContext = { type: null, id: null };
+
+    const state = {
+      institution: {
+        name: "Institut Supérieur des Sciences & Technologies",
+        department: "Faculté des Sciences Informatiques & Gestion",
+        academicYear: "2025 - 2026",
+        semester: "Semestre 1",
+        passingGrade: 10.0, // sur 20
+        ccWeight: 0.4,      // 40% Contrôle Continu
+        examWeight: 0.6     // 60% Examen
+      },
+      students: [
+        { id: 'STU-001', matricule: 'ETU-2026-101', name: 'Claire Mukendi', promotion: 'L3 Informatique', email: 'claire.mukendi@academix.edu', status: 'Actif' },
+        { id: 'STU-002', matricule: 'ETU-2026-102', name: 'David Kabamba', promotion: 'L3 Informatique', email: 'david.kabamba@academix.edu', status: 'Actif' },
+        { id: 'STU-003', matricule: 'ETU-2026-103', name: 'Nadine Tshibangu', promotion: 'L3 Gestion', email: 'nadine.tshibangu@academix.edu', status: 'Actif' },
+        { id: 'STU-004', matricule: 'ETU-2026-104', name: 'Samuel Mwamba', promotion: 'L2 Informatique', email: 'samuel.mwamba@academix.edu', status: 'Actif' },
+        { id: 'STU-005', matricule: 'ETU-2026-105', name: 'Esther Kalenga', promotion: 'L3 Gestion', email: 'esther.kalenga@academix.edu', status: 'Actif' },
+        { id: 'STU-006', matricule: 'ETU-2026-106', name: 'Patrick Lukusa', promotion: 'L2 Informatique', email: 'patrick.lukusa@academix.edu', status: 'Actif' }
+      ],
+      teachers: [
+        { id: 'TCH-001', name: 'Dr. Marc Kazadi', specialty: 'Génie Logiciel & Architecture', email: 'm.kazadi@academix.edu', phone: '+243 990 112 233' },
+        { id: 'TCH-002', name: 'Prof. Hélène Ilunga', specialty: 'Bases de Données & Système', email: 'h.ilunga@academix.edu', phone: '+243 990 445 566' },
+        { id: 'TCH-003', name: 'M. Paul Mutombo', specialty: 'Comptabilité & Finance', email: 'p.mutombo@academix.edu', phone: '+243 990 778 899' }
+      ],
+      courses: [
+        { id: 'CRS-101', code: 'INF-301', title: 'Génie Logiciel Avancé', promotion: 'L3 Informatique', credits: 6, teacherId: 'TCH-001' },
+        { id: 'CRS-102', code: 'INF-302', title: 'Administration Bases de Données', promotion: 'L3 Informatique', credits: 5, teacherId: 'TCH-002' },
+        { id: 'CRS-103', code: 'INF-303', title: 'Développement Mobile Multiplateforme', promotion: 'L3 Informatique', credits: 5, teacherId: 'TCH-001' },
+        { id: 'CRS-201', code: 'GES-301', title: 'Comptabilité Analytique', promotion: 'L3 Gestion', credits: 6, teacherId: 'TCH-003' },
+        { id: 'CRS-202', code: 'GES-302', title: 'Analyse Financière', promotion: 'L3 Gestion', credits: 4, teacherId: 'TCH-003' },
+        { id: 'CRS-104', code: 'INF-201', title: 'Algorithmique & Structures de Données', promotion: 'L2 Informatique', credits: 6, teacherId: 'TCH-002' }
+      ],
+      // Notes sur 20 : cc (Contrôle Continu /20), exam (Examen /20)
+      grades: [
+        // Claire Mukendi (L3 Info)
+        { studentId: 'STU-001', courseId: 'CRS-101', cc: 16.5, exam: 15.0 },
+        { studentId: 'STU-001', courseId: 'CRS-102', cc: 14.0, exam: 15.5 },
+        { studentId: 'STU-001', courseId: 'CRS-103', cc: 17.0, exam: 16.0 },
+        // David Kabamba (L3 Info)
+        { studentId: 'STU-002', courseId: 'CRS-101', cc: 11.0, exam: 12.5 },
+        { studentId: 'STU-002', courseId: 'CRS-102', cc: 09.5, exam: 11.0 },
+        { studentId: 'STU-002', courseId: 'CRS-103', cc: 13.0, exam: 12.0 },
+        // Nadine Tshibangu (L3 Gestion)
+        { studentId: 'STU-003', courseId: 'CRS-201', cc: 15.0, exam: 14.5 },
+        { studentId: 'STU-003', courseId: 'CRS-202', cc: 13.5, exam: 14.0 },
+        // Samuel Mwamba (L2 Info)
+        { studentId: 'STU-004', courseId: 'CRS-104', cc: 08.0, exam: 09.0 },
+        // Esther Kalenga (L3 Gestion)
+        { studentId: 'STU-005', courseId: 'CRS-201', cc: 12.0, exam: 11.5 },
+        { studentId: 'STU-005', courseId: 'CRS-202', cc: 10.5, exam: 11.0 },
+        // Patrick Lukusa (L2 Info)
+        { studentId: 'STU-006', courseId: 'CRS-104', cc: 14.5, exam: 13.5 }
+      ],
+      selectedBulletinStudentId: 'STU-001',
+      selectedGradeCourseId: 'CRS-101'
+    };
+
+    // -----------------------------------------------------------------------
+    // 2. ACADEMIC CALCULATION ENGINE (MOYENNES, CREDITS, MENTIONS)
+    // -----------------------------------------------------------------------
+    function computeCourseAverage(cc, exam) {
+      const c = parseFloat(cc) || 0;
+      const e = parseFloat(exam) || 0;
+      const avg = (c * state.institution.ccWeight) + (e * state.institution.examWeight);
+      return Number(avg.toFixed(2));
+    }
+
+    function getMention(average) {
+      if (average >= 16) return { label: 'Très Bien', badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', decision: 'Admis avec Grande Distinction' };
+      if (average >= 14) return { label: 'Bien', badge: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30', decision: 'Admis avec Distinction' };
+      if (average >= 12) return { label: 'Assez Bien', badge: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30', decision: 'Admis avec Satisfaction' };
+      if (average >= state.institution.passingGrade) return { label: 'Passable', badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', decision: 'Admis' };
+      return { label: 'Ajourné', badge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30', decision: 'Ajourné / Rattrapage' };
+    }
+
+    function getStudentTranscript(studentId) {
+      const student = state.students.find(s => s.id === studentId);
+      if (!student) return null;
+
+      const promotionCourses = state.courses.filter(c => c.promotion === student.promotion);
+      let totalWeightedScore = 0;
+      let totalCredits = 0;
+      let earnedCredits = 0;
+
+      const rows = promotionCourses.map(course => {
+        const gradeEntry = state.grades.find(g => g.studentId === studentId && g.courseId === course.id);
+        const cc = gradeEntry ? gradeEntry.cc : 0;
+        const exam = gradeEntry ? gradeEntry.exam : 0;
+        const average = computeCourseAverage(cc, exam);
+        const validated = average >= state.institution.passingGrade;
+
+        totalWeightedScore += average * course.credits;
+        totalCredits += course.credits;
+        if (validated) earnedCredits += course.credits;
+
+        const teacher = state.teachers.find(t => t.id === course.teacherId);
+
+        return {
+          course,
+          teacherName: teacher ? teacher.name : 'Non assigné',
+          cc,
+          exam,
+          average,
+          validated
+        };
+      });
+
+      const generalAverage = totalCredits > 0 ? Number((totalWeightedScore / totalCredits).toFixed(2)) : 0;
+      const mention = getMention(generalAverage);
+
+      return {
+        student,
+        rows,
+        generalAverage,
+        totalCredits,
+        earnedCredits,
+        mention
+      };
+    }
+
+    function getGlobalStats() {
+      const transcripts = state.students.map(s => getStudentTranscript(s.id)).filter(Boolean);
+      const count = transcripts.length || 1;
+      const avgSum = transcripts.reduce((acc, t) => acc + t.generalAverage, 0);
+      const passedCount = transcripts.filter(t => t.generalAverage >= state.institution.passingGrade).length;
+      const passRate = Math.round((passedCount / count) * 100);
+      const generalMean = Number((avgSum / count).toFixed(2));
+
+      return {
+        totalStudents: state.students.length,
+        totalCourses: state.courses.length,
+        totalTeachers: state.teachers.length,
+        generalMean,
+        passRate,
+        passedCount,
+        transcripts
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. VIEW MODE, THEME & AUTHENTICATION CONTROLS
+    // -----------------------------------------------------------------------
+    function setViewMode(mode) {
+      viewMode = mode;
+      const btnWeb = document.getElementById('btn-mode-web');
+      const btnMobile = document.getElementById('btn-mode-mobile');
+      const landingShell = document.getElementById('app-shell-landing');
+      const workspaceShell = document.getElementById('app-shell-workspace');
+      const hamburger = document.getElementById('hamburger-btn');
+      const desktopSidebar = document.getElementById('desktop-sidebar');
+      const bottomNav = document.getElementById('bottom-nav');
+
+      if (mode === 'mobile') {
+        btnMobile.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition";
+        btnWeb.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition";
+        landingShell.classList.add('mobile-frame-active', 'bg-white', 'dark:bg-slate-900');
+        workspaceShell.classList.add('mobile-frame-active', 'bg-slate-50', 'dark:bg-slate-950');
+        if (desktopSidebar) desktopSidebar.classList.add('!hidden');
+        if (hamburger) hamburger.classList.remove('lg:hidden');
+        if (bottomNav) bottomNav.classList.remove('lg:hidden');
+      } else {
+        btnWeb.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition";
+        btnMobile.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition";
+        landingShell.classList.remove('mobile-frame-active', 'bg-white', 'dark:bg-slate-900');
+        workspaceShell.classList.remove('mobile-frame-active', 'bg-slate-50', 'dark:bg-slate-950');
+        if (desktopSidebar) desktopSidebar.classList.remove('!hidden');
+        if (hamburger) hamburger.classList.add('lg:hidden');
+        if (bottomNav) bottomNav.classList.add('lg:hidden');
+      }
+      renderNavigation();
+      lucide.createIcons();
+    }
+
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      const isDark = html.classList.contains('dark');
+      const icon = document.getElementById('theme-icon');
+      if (icon) {
+        icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        lucide.createIcons();
+      }
+    }
+
+    function selectRolePreset(role) {
+      currentPresetRole = role;
+      const presets = ['admin', 'teacher', 'student'];
+      presets.forEach(r => {
+        const el = document.getElementById(`preset-${r}`);
+        if (r === role) {
+          el.className = "role-preset-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 transition";
+        } else {
+          el.className = "role-preset-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-400 text-slate-600 dark:text-slate-300 transition";
+        }
+      });
+
+      const emailInput = document.getElementById('login-email');
+      const hint = document.getElementById('role-hint');
+
+      if (role === 'admin') {
+        emailInput.value = 'admin@academix.edu';
+        hint.innerHTML = 'Rôle actif : <strong>Administrateur Académique</strong>';
+      } else if (role === 'teacher') {
+        emailInput.value = 'm.kazadi@academix.edu';
+        hint.innerHTML = 'Rôle actif : <strong>Enseignant (Saisie notes)</strong>';
+      } else {
+        emailInput.value = 'ETU-2026-101';
+        hint.innerHTML = 'Rôle actif : <strong>Étudiant (Notes & Bulletin)</strong>';
+      }
+    }
+
+    function focusLoginCard() {
+      document.getElementById('login-card-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      quickDemoLogin(currentPresetRole);
+    }
+
+    function quickDemoLogin(role) {
+      currentRole = role;
+      isLoggedIn = true;
+      document.getElementById('landing-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+
+      // Choose default route based on role
+      if (role === 'admin') currentRoute = 'dashboard';
+      else if (role === 'teacher') currentRoute = 'grades';
+      else currentRoute = 'bulletins';
+
+      updateRoleUI();
+      renderNavigation();
+      navigateTo(currentRoute);
+      showToast(`Connecté en tant que ${getRoleLabel(role)}`);
+    }
+
+    function switchRole(role) {
+      currentRole = role;
+      const allowedRoutes = getNavItemsForRole(role).map(i => i.id);
+      if (!allowedRoutes.includes(currentRoute)) {
+        currentRoute = allowedRoutes[0];
+      }
+      updateRoleUI();
+      renderNavigation();
+      navigateTo(currentRoute);
+      showToast(`Profil basculé : ${getRoleLabel(role)}`);
+    }
+
+    function logout() {
+      isLoggedIn = false;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('landing-view').classList.remove('hidden');
+      showToast('Session fermée');
+    }
+
+    function getRoleLabel(role) {
+      if (role === 'admin') return 'Administrateur';
+      if (role === 'teacher') return 'Enseignant';
+      return 'Étudiant';
+    }
+
+    function updateRoleUI() {
+      const badge = document.getElementById('sidebar-role-badge');
+      const avatar = document.getElementById('user-avatar');
+      const nameEl = document.getElementById('user-display-name');
+      const roleEl = document.getElementById('user-display-role');
+
+      if (currentRole === 'admin') {
+        badge.textContent = 'Administrateur';
+        avatar.textContent = 'AD';
+        avatar.className = 'w-9 h-9 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0';
+        nameEl.textContent = 'Direction Académique';
+        roleEl.textContent = 'Administrateur Système';
+      } else if (currentRole === 'teacher') {
+        badge.textContent = 'Enseignant';
+        avatar.textContent = 'MK';
+        avatar.className = 'w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0';
+        nameEl.textContent = 'Dr. Marc Kazadi';
+        roleEl.textContent = 'Enseignant • Génie Logiciel';
+      } else {
+        badge.textContent = 'Étudiant';
+        avatar.textContent = 'CM';
+        avatar.className = 'w-9 h-9 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0';
+        nameEl.textContent = 'Claire Mukendi';
+        roleEl.textContent = 'L3 Informatique • ETU-2026-101';
+      }
+
+      // Top role switcher buttons
+      ['admin', 'teacher', 'student'].forEach(r => {
+        const btn = document.getElementById(`top-role-${r}`);
+        if (!btn) return;
+        if (r === currentRole) {
+          btn.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs transition";
+        } else {
+          btn.className = "px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. NAVIGATION & ROUTING
+    // -----------------------------------------------------------------------
+    function getNavItemsForRole(role) {
+      if (role === 'admin') {
+        return [
+          { id: 'dashboard', label: 'Tableau de bord', icon: 'layout-dashboard', subtitle: 'Statistiques & indicateurs académiques' },
+          { id: 'students', label: 'Étudiants', icon: 'users', subtitle: 'Gestion des dossiers & promotions' },
+          { id: 'courses', label: 'Cours & Enseignants', icon: 'book-open', subtitle: 'Catalogue des cours & corps professoral' },
+          { id: 'grades', label: 'Saisie des Notes', icon: 'calculator', subtitle: 'Notes CC / Examen & calcul des moyennes' },
+          { id: 'bulletins', label: 'Bulletins PDF', icon: 'file-text', subtitle: 'Édition & impression des bulletins officiels' }
+        ];
+      }
+      if (role === 'teacher') {
+        return [
+          { id: 'grades', label: 'Saisie des Notes', icon: 'calculator', subtitle: 'Renseigner les notes & vérifier les moyennes' },
+          { id: 'courses', label: 'Mes Cours', icon: 'book-open', subtitle: 'Cours assignés et crédits' },
+          { id: 'bulletins', label: 'Aperçu Bulletins', icon: 'file-text', subtitle: 'Consultation des résultats par étudiant' }
+        ];
+      }
+      return [
+        { id: 'bulletins', label: 'Mon Bulletin', icon: 'file-text', subtitle: 'Relevé officiel, moyenne & export PDF' },
+        { id: 'simulator', label: 'Simulateur', icon: 'sliders-horizontal', subtitle: 'Simuler votre moyenne semestrielle' }
+      ];
+    }
+
+    function renderNavigation() {
+      const items = getNavItemsForRole(currentRole);
+      const sidebarContainer = document.getElementById('sidebar-nav-items');
+      const mobileDrawerContainer = document.getElementById('mobile-nav-items');
+      const bottomNavContainer = document.getElementById('bottom-nav');
+
+      const buildItemHtml = (item, isBottom = false) => {
+        const active = currentRoute === item.id;
+        if (isBottom) {
+          return `
+            <button onclick="navigateTo('${item.id}')" class="flex flex-col items-center justify-center py-1 px-2 rounded-lg text-[10px] font-semibold transition ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}">
+              <i data-lucide="${item.icon}" class="w-4 h-4 mb-0.5"></i>
+              <span class="truncate max-w-[68px]">${item.label.split(' ')[0]}</span>
+            </button>
+          `;
+        }
+        return `
+          <button onclick="navigateTo('${item.id}'); toggleMobileDrawer(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${active
+            ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+          }">
+            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+            <span>${item.label}</span>
+          </button>
+        `;
+      };
+
+      if (sidebarContainer) sidebarContainer.innerHTML = items.map(i => buildItemHtml(i, false)).join('');
+      if (mobileDrawerContainer) mobileDrawerContainer.innerHTML = items.map(i => buildItemHtml(i, false)).join('');
+      if (bottomNavContainer) bottomNavContainer.innerHTML = items.map(i => buildItemHtml(i, true)).join('');
+      lucide.createIcons();
+    }
+
+    function toggleMobileDrawer(open) {
+      const drawer = document.getElementById('mobile-drawer');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      if (open) {
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function navigateTo(routeId) {
+      currentRoute = routeId;
+      const items = getNavItemsForRole(currentRole);
+      const activeItem = items.find(i => i.id === routeId) || items[0];
+      currentRoute = activeItem.id;
+
+      document.getElementById('page-title').textContent = activeItem.label;
+      document.getElementById('page-subtitle').textContent = activeItem.subtitle;
+
+      renderNavigation();
+
+      const container = document.getElementById('route-container');
+      if (currentRoute === 'dashboard') container.innerHTML = renderDashboardView();
+      else if (currentRoute === 'students') container.innerHTML = renderStudentsView();
+      else if (currentRoute === 'courses') container.innerHTML = renderCoursesView();
+      else if (currentRoute === 'grades') container.innerHTML = renderGradesView();
+      else if (currentRoute === 'bulletins') container.innerHTML = renderBulletinsView();
+      else if (currentRoute === 'simulator') container.innerHTML = renderSimulatorView();
+
+      lucide.createIcons();
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. VIEWS RENDERERS
+    // -----------------------------------------------------------------------
+
+    // --- A. DASHBOARD ---
+    function renderDashboardView() {
+      const stats = getGlobalStats();
+
+      const mentionCounts = {
+        'Très Bien': 0,
+        'Bien': 0,
+        'Assez Bien': 0,
+        'Passable': 0,
+        'Ajourné': 0
+      };
+      stats.transcripts.forEach(t => {
+        mentionCounts[t.mention.label] = (mentionCounts[t.mention.label] || 0) + 1;
+      });
+
+      const topStudentsHtml = [...stats.transcripts]
+        .sort((a, b) => b.generalAverage - a.generalAverage)
+        .map(t => `
+          <tr class="border-b border-slate-100 dark:border-slate-800/70 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">${t.student.name}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${t.student.matricule} • ${t.student.promotion}</div>
+            </td>
+            <td class="py-3 px-4 text-sm font-bold tabular-nums text-slate-900 dark:text-white">${t.generalAverage.toFixed(2)} / 20</td>
+            <td class="py-3 px-4 text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300">${t.earnedCredits} / ${t.totalCredits} crédits</td>
+            <td class="py-3 px-4">
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${t.mention.badge}">${t.mention.label}</span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openStudentBulletin('${t.student.id}')" class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                <span>Bulletin</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+      const barsHtml = Object.entries(mentionCounts).map(([label, val]) => {
+        const pct = Math.round((val / (stats.totalStudents || 1)) * 100);
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700 dark:text-slate-300">${label}</span>
+              <span class="font-bold tabular-nums text-slate-900 dark:text-white">${val} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-500 transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Étudiants Inscrits</span>
+              <div class="w-9 h-9 rounded-xl bg-blue-600/10 text-blue-600 flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-3 tabular-nums">${stats.totalStudents}</p>
+            <p class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">Année ${state.institution.academicYear}</p>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Moyenne Générale</span>
+              <div class="w-9 h-9 rounded-xl bg-indigo-600/10 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="award" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-3 tabular-nums">${stats.generalMean.toFixed(2)} <span class="text-sm font-normal text-slate-400">/ 20</span></p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pondération ${state.institution.ccWeight*100}% CC / ${state.institution.examWeight*100}% Exam</p>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Taux de Réussite</span>
+              <div class="w-9 h-9 rounded-xl bg-emerald-600/10 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-3 tabular-nums">${stats.passRate}%</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${stats.passedCount} sur ${stats.totalStudents} étudiants admis</p>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Cours & Enseignants</span>
+              <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-3 tabular-nums">${stats.totalCourses} <span class="text-sm font-normal text-slate-400">cours</span></p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${stats.totalTeachers} enseignants actifs</p>
+          </div>
+        </div>
+
+        <!-- Main Grid: Ranking & Distribution -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <div class="xl:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft overflow-hidden">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900 dark:text-white">Classement & Moyennes Calculées</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Mise à jour automatique dès la saisie d'une note</p>
+              </div>
+              <button onclick="navigateTo('grades')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 hover:bg-blue-100 transition">
+                Saisir des notes
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-3 px-4">Étudiant</th>
+                    <th class="py-3 px-4">Moyenne</th>
+                    <th class="py-3 px-4">Crédits</th>
+                    <th class="py-3 px-4">Mention</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>${topStudentsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="xl:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 flex flex-col justify-between">
+            <div>
+              <h2 class="font-display font-bold text-base text-slate-900 dark:text-white">Répartition des Mentions</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Résultats consolidés sur l'ensemble des étudiants</p>
+              <div class="space-y-4 mt-6">${barsHtml}</div>
+            </div>
+
+            <div class="mt-6 p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-800/50">
+              <p class="text-xs font-bold text-blue-900 dark:text-blue-200">Règle de validation</p>
+              <p class="text-xs text-blue-700 dark:text-blue-300 mt-1">
+                Moyenne minimale requise : <strong>${state.institution.passingGrade.toFixed(1)} / 20</strong>. Formule : <strong>(CC × ${state.institution.ccWeight}) + (Examen × ${state.institution.examWeight})</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- B. STUDENTS MANAGEMENT (CRUD + SEARCH + FILTER) ---
+    function renderStudentsView() {
+      const promotions = ['Toutes', ...new Set(state.students.map(s => s.promotion))];
+      const promoOptions = promotions.map(p => `<option value="${p}">${p}</option>`).join('');
+
+      return `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft">
+          <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1">
+              <div class="relative flex-1 min-w-[210px] max-w-sm">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="student-search" oninput="filterStudentsTable()" type="text" placeholder="Rechercher nom ou matricule..." class="w-full pl-9 pr-3.5 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <select id="student-promo-filter" onchange="filterStudentsTable()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                ${promoOptions}
+              </select>
+            </div>
+
+            ${currentRole === 'admin' ? `
+              <button onclick="openStudentModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>Ajouter un étudiant</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3 px-4">Matricule</th>
+                  <th class="py-3 px-4">Nom complet</th>
+                  <th class="py-3 px-4">Promotion</th>
+                  <th class="py-3 px-4">Moyenne</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody">${renderStudentsRows(state.students)}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentsRows(list) {
+      if (!list.length) {
+        return `<tr><td colspan="5" class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Aucun étudiant trouvé.</td></tr>`;
+      }
+      return list.map(s => {
+        const tr = getStudentTranscript(s.id);
+        const avg = tr ? tr.generalAverage.toFixed(2) : '0.00';
+        return `
+          <tr class="border-b border-slate-100 dark:border-slate-800/70 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4 text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">${s.matricule}</td>
+            <td class="py-3 px-4">
+              <div class="text-sm font-semibold text-slate-900 dark:text-white">${s.name}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${s.email}</div>
+            </td>
+            <td class="py-3 px-4">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${s.promotion}</span>
+            </td>
+            <td class="py-3 px-4 text-sm font-bold tabular-nums text-slate-900 dark:text-white">${avg} / 20</td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openStudentBulletin('${s.id}')" title="Voir le bulletin" class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition">
+                  <i data-lucide="file-text" class="w-4 h-4"></i>
+                </button>
+                ${currentRole === 'admin' ? `
+                  <button onclick="openStudentModal('${s.id}')" title="Modifier" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="deleteStudent('${s.id}')" title="Supprimer" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterStudentsTable() {
+      const q = (document.getElementById('student-search')?.value || '').toLowerCase().trim();
+      const promo = document.getElementById('student-promo-filter')?.value || 'Toutes';
+      const filtered = state.students.filter(s => {
+        const matchesQuery = !q || s.name.toLowerCase().includes(q) || s.matricule.toLowerCase().includes(q);
+        const matchesPromo = promo === 'Toutes' || s.promotion === promo;
+        return matchesQuery && matchesPromo;
+      });
+      document.getElementById('students-tbody').innerHTML = renderStudentsRows(filtered);
+      lucide.createIcons();
+    }
+
+    function deleteStudent(id) {
+      state.students = state.students.filter(s => s.id !== id);
+      state.grades = state.grades.filter(g => g.studentId !== id);
+      filterStudentsTable();
+      showToast('Étudiant supprimé');
+    }
+
+    // --- C. COURSES & TEACHERS ---
+    function renderCoursesView() {
+      const coursesHtml = state.courses.map(c => {
+        const teacher = state.teachers.find(t => t.id === c.teacherId);
+        return `
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-blue-600/10 text-blue-600 dark:text-blue-400">${c.code}</span>
+                <span class="text-xs font-bold tabular-nums text-slate-500 dark:text-slate-400">${c.credits} Crédits</span>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">${c.title}</h3>
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">${c.promotion}</p>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-full bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-bold shrink-0">
+                  <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                </div>
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">${teacher ? teacher.name : 'Non assigné'}</span>
+              </div>
+              ${currentRole === 'admin' ? `
+                <div class="flex items-center gap-1">
+                  <button onclick="openCourseModal('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="deleteCourse('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const teachersRows = state.teachers.map(t => {
+        const assignedCourses = state.courses.filter(c => c.teacherId === t.id).map(c => c.code).join(', ') || 'Aucun';
+        return `
+          <tr class="border-b border-slate-100 dark:border-slate-800/70">
+            <td class="py-3 px-4">
+              <div class="text-sm font-semibold text-slate-900 dark:text-white">${t.name}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${t.email}</div>
+            </td>
+            <td class="py-3 px-4 text-xs font-medium text-slate-700 dark:text-slate-300">${t.specialty}</td>
+            <td class="py-3 px-4 text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">${assignedCourses}</td>
+            ${currentRole === 'admin' ? `
+              <td class="py-3 px-4 text-right">
+                <button onclick="openTeacherModal('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+              </td>
+            ` : ''}
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Catalogue des Cours</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Unités d'enseignement, crédits et enseignants responsables</p>
+            </div>
+            ${currentRole === 'admin' ? `
+              <div class="flex items-center gap-2">
+                <button onclick="openTeacherModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  <span>Nouvel enseignant</span>
+                </button>
+                <button onclick="openCourseModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Ajouter un cours</span>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${coursesHtml}</div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft overflow-hidden">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800">
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Corps Enseignant</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-3 px-4">Enseignant</th>
+                    <th class="py-3 px-4">Spécialité</th>
+                    <th class="py-3 px-4">Cours assignés</th>
+                    ${currentRole === 'admin' ? '<th class="py-3 px-4 text-right">Action</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody>${teachersRows}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function deleteCourse(id) {
+      state.courses = state.courses.filter(c => c.id !== id);
+      state.grades = state.grades.filter(g => g.courseId !== id);
+      if (state.selectedGradeCourseId === id && state.courses[0]) {
+        state.selectedGradeCourseId = state.courses[0].id;
+      }
+      navigateTo('courses');
+      showToast('Cours supprimé');
+    }
+
+    // --- D. TEACHER GRADE ENTRY & AUTOMATIC CALCULATION ---
+    function renderGradesView() {
+      const course = state.courses.find(c => c.id === state.selectedGradeCourseId) || state.courses[0];
+      if (!course) return `<p class="text-sm text-slate-500">Aucun cours disponible.</p>`;
+      state.selectedGradeCourseId = course.id;
+
+      const courseOptions = state.courses.map(c =>
+        `<option value="${c.id}" ${c.id === course.id ? 'selected' : ''}>${c.code} — ${c.title} (${c.promotion})</option>`
+      ).join('');
+
+      const eligibleStudents = state.students.filter(s => s.promotion === course.promotion);
+
+      const rowsHtml = eligibleStudents.map(student => {
+        const entry = state.grades.find(g => g.studentId === student.id && g.courseId === course.id);
+        const cc = entry ? entry.cc : 0;
+        const exam = entry ? entry.exam : 0;
+        const avg = computeCourseAverage(cc, exam);
+        const isPass = avg >= state.institution.passingGrade;
+
+        return `
+          <tr class="border-b border-slate-100 dark:border-slate-800/70">
+            <td class="py-3 px-4">
+              <div class="text-sm font-semibold text-slate-900 dark:text-white">${student.name}</div>
+              <div class="text-xs font-mono text-slate-500 dark:text-slate-400">${student.matricule}</div>
+            </td>
+            <td class="py-3 px-4">
+              <input type="number" step="0.5" min="0" max="20" id="cc-${student.id}" value="${cc}" oninput="liveRecalculateRow('${student.id}')" class="w-20 px-2.5 py-1.5 rounded-lg text-sm font-semibold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+            </td>
+            <td class="py-3 px-4">
+              <input type="number" step="0.5" min="0" max="20" id="exam-${student.id}" value="${exam}" oninput="liveRecalculateRow('${student.id}')" class="w-20 px-2.5 py-1.5 rounded-lg text-sm font-semibold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+            </td>
+            <td class="py-3 px-4">
+              <span id="avg-${student.id}" class="text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">${avg.toFixed(2)} / 20</span>
+            </td>
+            <td class="py-3 px-4">
+              <span id="status-${student.id}" class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${isPass ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'}">
+                ${isPass ? 'Validé' : 'Rattrapage'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft">
+          <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex-1 max-w-lg">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Sélectionner le cours</label>
+              <select onchange="changeGradeCourse(this.value)" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                ${courseOptions}
+              </select>
+            </div>
+
+            <button onclick="saveAllGradesForCourse('${course.id}')" class="self-start md:self-end inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Enregistrer les notes</span>
+            </button>
+          </div>
+
+          <div class="px-5 py-3 bg-blue-50/60 dark:bg-blue-950/30 border-b border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
+            <span>Barème : <strong>Contrôle Continu (${state.institution.ccWeight * 100}% / 20)</strong> + <strong>Examen (${state.institution.examWeight * 100}% / 20)</strong></span>
+            <span>Seuil de validation : <strong>${state.institution.passingGrade.toFixed(1)} / 20</strong></span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3 px-4">Étudiant</th>
+                  <th class="py-3 px-4">Note CC (/20)</th>
+                  <th class="py-3 px-4">Examen (/20)</th>
+                  <th class="py-3 px-4">Moyenne Cours</th>
+                  <th class="py-3 px-4">Statut</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function changeGradeCourse(courseId) {
+      state.selectedGradeCourseId = courseId;
+      navigateTo('grades');
+    }
+
+    function clampGrade(val) {
+      const n = parseFloat(val);
+      if (isNaN(n)) return 0;
+      return Math.min(20, Math.max(0, n));
+    }
+
+    function liveRecalculateRow(studentId) {
+      const cc = clampGrade(document.getElementById(`cc-${studentId}`).value);
+      const exam = clampGrade(document.getElementById(`exam-${studentId}`).value);
+      const avg = computeCourseAverage(cc, exam);
+      const isPass = avg >= state.institution.passingGrade;
+
+      const avgEl = document.getElementById(`avg-${studentId}`);
+      const statusEl = document.getElementById(`status-${studentId}`);
+      if (avgEl) avgEl.textContent = `${avg.toFixed(2)} / 20`;
+      if (statusEl) {
+        statusEl.textContent = isPass ? 'Validé' : 'Rattrapage';
+        statusEl.className = `inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${isPass ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'}`;
+      }
+    }
+
+    function saveAllGradesForCourse(courseId) {
+      const course = state.courses.find(c => c.id === courseId);
+      const eligibleStudents = state.students.filter(s => s.promotion === course.promotion);
+
+      eligibleStudents.forEach(student => {
+        const cc = clampGrade(document.getElementById(`cc-${student.id}`).value);
+        const exam = clampGrade(document.getElementById(`exam-${student.id}`).value);
+
+        const existingIndex = state.grades.findIndex(g => g.studentId === student.id && g.courseId === courseId);
+        if (existingIndex >= 0) {
+          state.grades[existingIndex].cc = cc;
+          state.grades[existingIndex].exam = exam;
+        } else {
+          state.grades.push({ studentId: student.id, courseId, cc, exam });
+        }
+      });
+
+      showToast(`Notes enregistrées et moyennes recalculées (${course.code})`);
+    }
+
+    // --- E. OFFICIAL BULLETIN EDITION & PDF EXPORT ---
+    function openStudentBulletin(studentId) {
+      state.selectedBulletinStudentId = studentId;
+      navigateTo('bulletins');
+    }
+
+    function renderBulletinsView() {
+      const targetStudentId = currentRole === 'student' ? 'STU-001' : (state.selectedBulletinStudentId || state.students[0]?.id);
+      const transcript = getStudentTranscript(targetStudentId);
+
+      const selectorOptions = state.students.map(s =>
+        `<option value="${s.id}" ${s.id === targetStudentId ? 'selected' : ''}>${s.name} — ${s.matricule} (${s.promotion})</option>`
+      ).join('');
+
+      const rowsHtml = transcript.rows.map(r => `
+        <tr class="border-b border-slate-200">
+          <td class="py-2.5 px-3 text-xs font-mono font-bold text-slate-800">${r.course.code}</td>
+          <td class="py-2.5 px-3">
+            <div class="text-xs font-bold text-slate-900">${r.course.title}</div>
+            <div class="text-[11px] text-slate-500">${r.teacherName}</div>
+          </td>
+          <td class="py-2.5 px-3 text-xs font-semibold text-center tabular-nums text-slate-700">${r.course.credits}</td>
+          <td class="py-2.5 px-3 text-xs font-semibold text-center tabular-nums text-slate-700">${r.cc.toFixed(1)}</td>
+          <td class="py-2.5 px-3 text-xs font-semibold text-center tabular-nums text-slate-700">${r.exam.toFixed(1)}</td>
+          <td class="py-2.5 px-3 text-xs font-extrabold text-center tabular-nums text-slate-900">${r.average.toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right">
+            <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold ${r.validated ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${r.validated ? 'Validé' : 'Ajourné'}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="space-y-5">
+          <!-- Controls Bar -->
+          <div class="no-print bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex-1 max-w-md">
+              ${currentRole !== 'student' ? `
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Choisir un étudiant</label>
+                <select onchange="openStudentBulletin(this.value)" class="w-full px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                  ${selectorOptions}
+                </select>
+              ` : `
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Dossier Étudiant</p>
+                  <p class="text-sm font-bold text-slate-900 dark:text-white">${transcript.student.name} • ${transcript.student.matricule}</p>
+                </div>
+              `}
+            </div>
+
+            <button onclick="window.print()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Exporter / Imprimer PDF</span>
+            </button>
+          </div>
+
+          <!-- Printable Official Bulletin Sheet -->
+          <div id="printable-bulletin" class="bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-card p-6 sm:p-9 max-w-4xl mx-auto">
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b-2 border-slate-900">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-display font-extrabold text-sm">AX</div>
+                  <div>
+                    <h2 class="font-display font-extrabold text-lg text-slate-900 uppercase tracking-tight">${state.institution.name}</h2>
+                    <p class="text-xs font-medium text-slate-600">${state.institution.department}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="sm:text-right">
+                <span class="inline-block px-3 py-1 rounded-md bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">Bulletin de Notes Officiel</span>
+                <p class="text-xs font-semibold text-slate-700 mt-1.5">Année Académique : ${state.institution.academicYear}</p>
+                <p class="text-xs text-slate-500">${state.institution.semester}</p>
+              </div>
+            </div>
+
+            <!-- Student Info Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-5 bg-slate-50 px-4 rounded-xl my-5 border border-slate-200/70">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Étudiant(e)</p>
+                <p class="text-xs font-extrabold text-slate-900 mt-0.5">${transcript.student.name}</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Matricule</p>
+                <p class="text-xs font-mono font-bold text-slate-900 mt-0.5">${transcript.student.matricule}</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Promotion</p>
+                <p class="text-xs font-bold text-slate-900 mt-0.5">${transcript.student.promotion}</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Crédits Validés</p>
+                <p class="text-xs font-extrabold text-slate-900 mt-0.5 tabular-nums">${transcript.earnedCredits} / ${transcript.totalCredits} Crédits</p>
+              </div>
+            </div>
+
+            <!-- Grades Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                    <th class="py-2.5 px-3">Code</th>
+                    <th class="py-2.5 px-3">Intitulé du Cours</th>
+                    <th class="py-2.5 px-3 text-center">Crédits</th>
+                    <th class="py-2.5 px-3 text-center">CC (/20)</th>
+                    <th class="py-2.5 px-3 text-center">Examen (/20)</th>
+                    <th class="py-2.5 px-3 text-center">Moyenne (/20)</th>
+                    <th class="py-2.5 px-3 text-right">Résultat</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+
+            <!-- Summary & Jury Decision -->
+            <div class="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <p class="text-xs text-slate-500">Décision du Jury :</p>
+                <p class="font-display font-extrabold text-sm text-slate-900">${transcript.mention.decision}</p>
+                <p class="text-xs text-slate-600">Mention obtenue : <strong>${transcript.mention.label}</strong></p>
+              </div>
+
+              <div class="bg-slate-900 text-white px-5 py-3.5 rounded-xl text-right">
+                <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Moyenne Générale Pondérée</p>
+                <p class="font-display text-2xl font-extrabold tabular-nums mt-0.5">${transcript.generalAverage.toFixed(2)} <span class="text-sm font-normal text-slate-300">/ 20</span></p>
+              </div>
+            </div>
+
+            <!-- Signatures -->
+            <div class="mt-8 pt-6 border-t border-dashed border-slate-300 grid grid-cols-2 gap-6 text-center text-xs text-slate-600">
+              <div>
+                <p class="font-bold text-slate-800">Le Chef de Département</p>
+                <p class="text-[11px] text-slate-400 mt-8">Signature & Cachet</p>
+              </div>
+              <div>
+                <p class="font-bold text-slate-800">Le Secrétariat Académique</p>
+                <p class="text-[11px] text-slate-400 mt-8">Signature & Cachet</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- F. STUDENT GRADE SIMULATOR ---
+    function renderSimulatorView() {
+      return `
+        <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-soft space-y-5">
+          <div>
+            <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Simulateur de Moyenne</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Estimez votre note finale avant la publication officielle du jury.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Contrôle Continu (/20)</label>
+              <input id="sim-cc" type="number" step="0.5" min="0" max="20" value="14" oninput="runSimulation()" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Examen Final (/20)</label>
+              <input id="sim-exam" type="number" step="0.5" min="0" max="20" value="15" oninput="runSimulation()" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+            </div>
+          </div>
+
+          <div id="sim-result-box" class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Moyenne estimée</p>
+              <p id="sim-avg" class="font-display text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">14.60 / 20</p>
+            </div>
+            <span id="sim-mention" class="px-3 py-1 rounded-full text-xs font-bold border bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30">Bien</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function runSimulation() {
+      const cc = clampGrade(document.getElementById('sim-cc')?.value || 0);
+      const exam = clampGrade(document.getElementById('sim-exam')?.value || 0);
+      const avg = computeCourseAverage(cc, exam);
+      const mention = getMention(avg);
+
+      const avgEl = document.getElementById('sim-avg');
+      const mentionEl = document.getElementById('sim-mention');
+      if (avgEl) avgEl.textContent = `${avg.toFixed(2)} / 20`;
+      if (mentionEl) {
+        mentionEl.textContent = mention.label;
+        mentionEl.className = `px-3 py-1 rounded-full text-xs font-bold border ${mention.badge}`;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. CRUD MODAL HANDLERS (STUDENTS, COURSES, TEACHERS)
+    // -----------------------------------------------------------------------
+    function openModal(title, fieldsHtml, type, id = null) {
+      modalContext = { type, id };
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-fields').innerHTML = fieldsHtml;
+      const modal = document.getElementById('crud-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('crud-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openStudentModal(id = null) {
+      const existing = id ? state.students.find(s => s.id === id) : null;
+      const html = `
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nom complet</label>
+          <input id="f-name" type="text" required value="${existing ? existing.name : ''}" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Matricule</label>
+            <input id="f-matricule" type="text" required value="${existing ? existing.matricule : 'ETU-2026-' + (107 + state.students.length)}" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Promotion</label>
+            <select id="f-promo" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option ${existing?.promotion === 'L3 Informatique' ? 'selected' : ''}>L3 Informatique</option>
+              <option ${existing?.promotion === 'L3 Gestion' ? 'selected' : ''}>L3 Gestion</option>
+              <option ${existing?.promotion === 'L2 Informatique' ? 'selected' : ''}>L2 Informatique</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Adresse e-mail</label>
+          <input id="f-email" type="email" required value="${existing ? existing.email : ''}" placeholder="nom.prenom@academix.edu" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+      `;
+      openModal(existing ? 'Modifier un étudiant' : 'Ajouter un étudiant', html, 'student', id);
+    }
+
+    function openCourseModal(id = null) {
+      const existing = id ? state.courses.find(c => c.id === id) : null;
+      const teacherOpts = state.teachers.map(t => `<option value="${t.id}" ${existing?.teacherId === t.id ? 'selected' : ''}>${t.name}</option>`).join('');
+      const html = `
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Code du cours</label>
+            <input id="f-code" type="text" required value="${existing ? existing.code : ''}" placeholder="INF-304" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Crédits</label>
+            <input id="f-credits" type="number" min="1" max="12" required value="${existing ? existing.credits : 4}" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Intitulé du cours</label>
+          <input id="f-title" type="text" required value="${existing ? existing.title : ''}" placeholder="Réseaux & Sécurité" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Promotion</label>
+            <select id="f-promo" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option ${existing?.promotion === 'L3 Informatique' ? 'selected' : ''}>L3 Informatique</option>
+              <option ${existing?.promotion === 'L3 Gestion' ? 'selected' : ''}>L3 Gestion</option>
+              <option ${existing?.promotion === 'L2 Informatique' ? 'selected' : ''}>L2 Informatique</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Enseignant</label>
+            <select id="f-teacher" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              ${teacherOpts}
+            </select>
+          </div>
+        </div>
+      `;
+      openModal(existing ? 'Modifier un cours' : 'Ajouter un cours', html, 'course', id);
+    }
+
+    function openTeacherModal(id = null) {
+      const existing = id ? state.teachers.find(t => t.id === id) : null;
+      const html = `
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nom & Titre</label>
+          <input id="f-tname" type="text" required value="${existing ? existing.name : ''}" placeholder="Dr. Jean Kabila" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Spécialité</label>
+          <input id="f-tspec" type="text" required value="${existing ? existing.specialty : ''}" placeholder="Algorithmique & Mathématiques" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Adresse e-mail</label>
+          <input id="f-temail" type="email" required value="${existing ? existing.email : ''}" placeholder="enseignant@academix.edu" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+      `;
+      openModal(existing ? 'Modifier un enseignant' : 'Ajouter un enseignant', html, 'teacher', id);
+    }
+
+    function handleModalSubmit(e) {
+      e.preventDefault();
+      const { type, id } = modalContext;
+
+      if (type === 'student') {
+        const payload = {
+          id: id || 'STU-' + Date.now(),
+          matricule: document.getElementById('f-matricule').value.trim(),
+          name: document.getElementById('f-name').value.trim(),
+          promotion: document.getElementById('f-promo').value,
+          email: document.getElementById('f-email').value.trim(),
+          status: 'Actif'
+        };
+        if (id) {
+          const idx = state.students.findIndex(s => s.id === id);
+          if (idx >= 0) state.students[idx] = payload;
+          showToast('Étudiant mis à jour');
+        } else {
+          state.students.unshift(payload);
+          showToast('Nouvel étudiant ajouté');
+        }
+        closeModal();
+        navigateTo('students');
+      }
+
+      if (type === 'course') {
+        const payload = {
+          id: id || 'CRS-' + Date.now(),
+          code: document.getElementById('f-code').value.trim(),
+          title: document.getElementById('f-title').value.trim(),
+          promotion: document.getElementById('f-promo').value,
+          credits: parseInt(document.getElementById('f-credits').value, 10) || 4,
+          teacherId: document.getElementById('f-teacher').value
+        };
+        if (id) {
+          const idx = state.courses.findIndex(c => c.id === id);
+          if (idx >= 0) state.courses[idx] = payload;
+          showToast('Cours mis à jour');
+        } else {
+          state.courses.unshift(payload);
+          showToast('Nouveau cours ajouté');
+        }
+        closeModal();
+        navigateTo('courses');
+      }
+
+      if (type === 'teacher') {
+        const payload = {
+          id: id || 'TCH-' + Date.now(),
+          name: document.getElementById('f-tname').value.trim(),
+          specialty: document.getElementById('f-tspec').value.trim(),
+          email: document.getElementById('f-temail').value.trim(),
+          phone: '+243 990 000 000'
+        };
+        if (id) {
+          const idx = state.teachers.findIndex(t => t.id === id);
+          if (idx >= 0) state.teachers[idx] = payload;
+          showToast('Enseignant mis à jour');
+        } else {
+          state.teachers.push(payload);
+          showToast('Nouvel enseignant ajouté');
+        }
+        closeModal();
+        navigateTo('courses');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. TOAST HELPER & INITIALIZATION
+    // -----------------------------------------------------------------------
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = message;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2600);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
