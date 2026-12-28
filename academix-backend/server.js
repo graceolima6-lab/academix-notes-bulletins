@@ -139,7 +139,7 @@ app.get('/api/courses', async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT c.id, c.code, c.title, c.promotion, c.credits, c.cc_weight, c.exam_weight,
-              c.teacher_id, COALESCE(t.full_name, c.teacher_name) AS teacher_name
+              c.teacher_id, t.full_name AS teacher_name
        FROM courses c
        LEFT JOIN teachers t ON c.teacher_id = t.id
        ORDER BY c.id DESC`
@@ -557,19 +557,123 @@ app.get('/api/grades', async (req, res) => {
   }
 });
 
+// ==================== UTILISATEURS ====================
+
+app.get('/api/users', async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT id, name, email, role, created_at FROM users ORDER BY id ASC'
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error('Erreur GET /api/users :', err);
+    res.status(500).json({ error: err.message || 'Erreur lors de la récupération des utilisateurs' });
+  }
+});
+
+app.post('/api/users', async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: 'Nom, email et mot de passe sont requis.' });
+    }
+    if (!['admin', 'teacher', 'student'].includes(role)) {
+      return res.status(400).json({ error: 'Rôle invalide.' });
+    }
+    const [result] = await pool.query(
+      'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+      [name.trim(), email.trim().toLowerCase(), password, role]
+    );
+    res.status(201).json({
+      id: result.insertId,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      role,
+    });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'Cet email est déjà utilisé.' });
+    }
+    console.error('Erreur POST /api/users :', err);
+    res.status(500).json({ error: err.message || 'Erreur lors de la création de l’utilisateur' });
+  }
+});
+
+app.put('/api/users/:id', async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+    if (!name || !email || !['admin', 'teacher', 'student'].includes(role)) {
+      return res.status(400).json({ error: 'Nom, email et rôle valide sont requis.' });
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    const params = [name.trim(), normalizedEmail, role, req.params.id];
+    let sql =
+      'UPDATE users SET name = ?, email = ?, role = ?';
+    if (password) {
+      sql += ', password_hash = ?';
+      params.splice(3, 0, password);
+      params[params.length - 1] = req.params.id;
+    }
+    sql += ' WHERE id = ?';
+    const [result] = await pool.query(sql, params);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Utilisateur introuvable.' });
+    }
+    res.json({ id: Number(req.params.id), name: name.trim(), email: normalizedEmail, role });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'Cet email est déjà utilisé.' });
+    }
+    console.error('Erreur PUT /api/users/:id :', err);
+    res.status(500).json({ error: err.message || 'Erreur lors de la mise à jour de l’utilisateur' });
+  }
+});
+
+app.delete('/api/users/:id', async (req, res) => {
+  try {
+    const [result] = await pool.query('DELETE FROM users WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Utilisateur introuvable.' });
+    }
+    res.json({ message: 'Utilisateur supprimé.' });
+  } catch (err) {
+    console.error('Erreur DELETE /api/users/:id :', err);
+    res.status(500).json({ error: err.message || 'Erreur lors de la suppression de l’utilisateur' });
+  }
+});
+
 // ==================== AUTHENTIFICATION ====================
 
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const email = (req.body?.email || '').trim().toLowerCase();
+    let email = (req.body?.email || '').trim().toLowerCase();
     const password = req.body?.password || '';
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email et mot de passe requis.' });
     }
 
+    if (!email.includes('@')) {
+      const [studentMatches] = await pool.query(
+        `SELECT u.email
+         FROM students s
+         JOIN users u ON u.id = s.user_id
+            OR (s.email IS NOT NULL AND LOWER(u.email) = LOWER(s.email))
+         WHERE LOWER(TRIM(s.matricule)) = ?
+         LIMIT 1`,
+        [email]
+      );
+      if (studentMatches.length) {
+        email = String(studentMatches[0].email).trim().toLowerCase();
+      }
+    }
+
     const [rows] = await pool.query(
-      'SELECT id, name, email, password_hash, role, student_id, created_at FROM users WHERE LOWER(email) = ? LIMIT 1',
+      `SELECT u.id, u.name, u.email, u.password_hash, u.role, u.created_at,
+              (SELECT s.id FROM students s WHERE s.user_id = u.id LIMIT 1) AS student_id
+       FROM users u
+       WHERE LOWER(u.email) = ?
+       LIMIT 1`,
       [email]
     );
 

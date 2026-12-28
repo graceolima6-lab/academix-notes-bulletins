@@ -8,9 +8,9 @@ class StatsDashboardView extends StatefulWidget {
   final String apiBaseUrl;
 
   const StatsDashboardView({
-  super.key,
-  this.apiBaseUrl = 'http://localhost:3000',
-});
+    super.key,
+    this.apiBaseUrl = 'http://localhost:3000',
+  });
 
   @override
   State<StatsDashboardView> createState() => _StatsDashboardViewState();
@@ -53,8 +53,9 @@ class _StatsDashboardViewState extends State<StatsDashboardView> {
       }
 
       final dynamic decoded = jsonDecode(response.body);
-      final Map<String, dynamic> data =
-    decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      final Map<String, dynamic> data = decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
 
       final List<String> fetchedPromotions = ['Toutes les promotions'];
       if (data['promotions'] is List) {
@@ -278,14 +279,13 @@ class _StatsDashboardViewState extends State<StatsDashboardView> {
                       ),
                     ),
                     Text(
-  '${moyenne.toStringAsFixed(2)} / 20',
-  style: const TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    color: Color(0xFF4B5563),
-  ),
-),
-                    
+                      '${moyenne.toStringAsFixed(2)} / 20',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF4B5563),
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -413,8 +413,10 @@ class _AverageBarChart extends StatelessWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final barWidth =
-                    (constraints.maxWidth / items.length).clamp(18.0, 44.0);
+                final barWidth = (constraints.maxWidth / items.length).clamp(
+                  18.0,
+                  44.0,
+                );
 
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -422,8 +424,10 @@ class _AverageBarChart extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: items.map((item) {
                       final moyenne =
-                          ((item['moyenne'] as num?)?.toDouble() ?? 0.0)
-                              .clamp(0.0, maxScore);
+                          ((item['moyenne'] as num?)?.toDouble() ?? 0.0).clamp(
+                            0.0,
+                            maxScore,
+                          );
                       final matricule = (item['matricule'] ?? '').toString();
                       final barHeight = (moyenne / maxScore) * chartHeight;
                       final barColor = moyenne >= 10
@@ -472,6 +476,212 @@ class _AverageBarChart extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class DashboardStudentRow {
+  final String id;
+  final String matricule;
+  final String nomComplet;
+  final String promotion;
+  final double moyenne;
+  final String mention;
+
+  const DashboardStudentRow({
+    required this.id,
+    required this.matricule,
+    required this.nomComplet,
+    required this.promotion,
+    required this.moyenne,
+    required this.mention,
+  });
+}
+
+class DashboardStatsTab extends StatelessWidget {
+  final int nbEtudiants;
+  final int nbEnseignants;
+  final int nbCours;
+  final double moyenneGenerale;
+  final double tauxReussite;
+  final List<DashboardStudentRow> lignes;
+  final void Function(DashboardStudentRow row) onOuvrirBulletin;
+
+  const DashboardStatsTab({
+    super.key,
+    required this.nbEtudiants,
+    required this.nbEnseignants,
+    required this.nbCours,
+    required this.moyenneGenerale,
+    required this.tauxReussite,
+    required this.lignes,
+    required this.onOuvrirBulletin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _StatCard(
+                titre: 'Étudiants',
+                valeur: '$nbEtudiants',
+                icone: Icons.school,
+                couleur: cs.primary,
+              ),
+              _StatCard(
+                titre: 'Enseignants',
+                valeur: '$nbEnseignants',
+                icone: Icons.person,
+                couleur: cs.secondary,
+              ),
+              _StatCard(
+                titre: 'Cours',
+                valeur: '$nbCours',
+                icone: Icons.menu_book,
+                couleur: cs.tertiary,
+              ),
+              _StatCard(
+                titre: 'Moyenne générale',
+                valeur: '${moyenneGenerale.toStringAsFixed(2)} / 20',
+                icone: Icons.analytics,
+                couleur: Colors.indigo,
+              ),
+              _StatCard(
+                titre: 'Taux de réussite',
+                valeur: '${tauxReussite.toStringAsFixed(1)} %',
+                icone: Icons.verified,
+                couleur: Colors.teal,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Tableau des statistiques & moyennes par étudiant',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: Colors.grey.shade300),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('Matricule')),
+                  DataColumn(label: Text('Étudiant')),
+                  DataColumn(label: Text('Promotion')),
+                  DataColumn(label: Text('Moyenne / 20')),
+                  DataColumn(label: Text('Progression')),
+                  DataColumn(label: Text('Mention')),
+                  DataColumn(label: Text('Bulletin')),
+                ],
+                rows: lignes.map((row) {
+                  final ratio = (row.moyenne / 20).clamp(0.0, 1.0);
+                  final admis = row.moyenne >= 10;
+                  return DataRow(
+                    cells: [
+                      DataCell(Text(row.matricule)),
+                      DataCell(Text(row.nomComplet)),
+                      DataCell(Text(row.promotion)),
+                      DataCell(
+                        Text(
+                          row.moyenne.toStringAsFixed(2),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: admis
+                                ? Colors.green.shade700
+                                : Colors.red.shade700,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        SizedBox(
+                          width: 110,
+                          child: LinearProgressIndicator(
+                            value: ratio,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                      DataCell(Chip(label: Text(row.mention))),
+                      DataCell(
+                        IconButton(
+                          tooltip: 'Éditer le bulletin',
+                          icon: const Icon(Icons.picture_as_pdf),
+                          onPressed: () => onOuvrirBulletin(row),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ); // Column // SingleChildScrollView
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String titre;
+  final String valeur;
+  final IconData icone;
+  final Color couleur;
+
+  const _StatCard({
+    required this.titre,
+    required this.valeur,
+    required this.icone,
+    required this.couleur,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 195,
+      child: Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.grey.shade300),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                backgroundColor: couleur.withValues(alpha: 0.12),
+                foregroundColor: couleur,
+                child: Icon(icone),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                valeur,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(titre, style: TextStyle(color: Colors.grey.shade700)),
+            ],
+          ),
+        ),
       ),
     );
   }

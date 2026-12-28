@@ -7,18 +7,21 @@ class BulletinPdfService {
     required String studentName,
     required String matricule,
     required String promotion,
-   required List<dynamic> grades,
+    required List<dynamic> grades,
     required double generalAverage,
     String academicYear = '2026',
   }) async {
     final pdf = pw.Document();
 
-    final String cleanName =
-        studentName.trim().isEmpty ? 'Étudiant(e)' : studentName.trim();
-    final String cleanMatricule =
-        matricule.trim().isEmpty ? 'N/A' : matricule.trim();
-    final String cleanPromotion =
-        promotion.trim().isEmpty ? 'N/A' : promotion.trim();
+    final String cleanName = studentName.trim().isEmpty
+        ? 'Étudiant(e)'
+        : studentName.trim();
+    final String cleanMatricule = matricule.trim().isEmpty
+        ? 'N/A'
+        : matricule.trim();
+    final String cleanPromotion = promotion.trim().isEmpty
+        ? 'N/A'
+        : promotion.trim();
 
     final String mention = _getMention(generalAverage);
     final bool isAdmitted = generalAverage >= 10.0;
@@ -33,10 +36,12 @@ class BulletinPdfService {
             ['-', 'Aucune note disponible pour cet étudiant', '-', '-', '-'],
           ]
         : grades.map((item) {
-            final String code =
-                (item['code'] ?? item['course_code'] ?? '').toString().trim();
-            final String title =
-                (item['title'] ?? item['course_title'] ?? '').toString().trim();
+            final String code = (item['code'] ?? item['course_code'] ?? '')
+                .toString()
+                .trim();
+            final String title = (item['title'] ?? item['course_title'] ?? '')
+                .toString()
+                .trim();
             final double cc = _parseDouble(item['cc_score']);
             final double exam = _parseDouble(item['exam_score']);
             final double avg = _parseDouble(
@@ -293,8 +298,10 @@ class BulletinPdfService {
     final String safeName = cleanName
         .replaceAll(RegExp(r'\s+'), '_')
         .replaceAll(RegExp(r'[^\w\-]'), '');
-    final String safeMatricule =
-        cleanMatricule.replaceAll(RegExp(r'[^\w\-]'), '_');
+    final String safeMatricule = cleanMatricule.replaceAll(
+      RegExp(r'[^\w\-]'),
+      '_',
+    );
 
     await Printing.layoutPdf(
       name: 'Bulletin_${safeMatricule}_$safeName.pdf',

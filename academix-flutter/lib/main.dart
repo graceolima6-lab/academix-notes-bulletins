@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'bulletin_pdf_service.dart';
+import 'views/stats_dashboard_view.dart';
+import 'academix_shell.dart';
 
 typedef StudentMap = Map<String, dynamic>;
 typedef DynamicList = List<dynamic>;
@@ -17,7 +19,7 @@ class AcademixApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'AcadÃ©miX',
+      title: 'Bienvenue - Connexion',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3F51B5)),
@@ -29,9 +31,7 @@ class AcademixApp extends StatelessWidget {
           onLoginSuccess: (user) {
             Navigator.pushReplacement(
               innerContext,
-              MaterialPageRoute(
-                builder: (_) => const AcademixPortalPage(),
-              ),
+              MaterialPageRoute(builder: (_) => RolePortalPage(user: user)),
             );
           },
         ),
@@ -60,6 +60,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _loading = false;
   bool _obscure = true;
   String? _error;
+  String _selectedRole = 'Étudiant';
 
   @override
   void dispose() {
@@ -68,9 +69,17 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  // ignore: unused_element
   void _fillDemo(String email, String password) {
     _emailCtrl.text = email;
     _passwordCtrl.text = password;
+    if (email.startsWith('admin@')) {
+      _selectedRole = 'Admin';
+    } else if (email.startsWith('marc@')) {
+      _selectedRole = 'Enseignant';
+    } else {
+      _selectedRole = 'Étudiant';
+    }
     setState(() => _error = null);
   }
 
@@ -94,8 +103,9 @@ class _LoginPageState extends State<LoginPage> {
         body: jsonEncode({'email': email, 'password': password}),
       );
       final dynamic decoded = res.body.isNotEmpty ? jsonDecode(res.body) : null;
-      final Map<String, dynamic>? data =
-          decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+      final Map<String, dynamic>? data = decoded is Map
+          ? Map<String, dynamic>.from(decoded)
+          : null;
       if (res.statusCode != 200 || data?['user'] == null) {
         final message = data?['error']?.toString();
         throw Exception(
@@ -114,118 +124,395 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
- @override
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Card(
-            margin: const EdgeInsets.all(24),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'AcadÃ©miX - Connexion',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
+      backgroundColor: const Color(0xFF0F172A),
+      body: Column(
+        children: [
+          Container(
+            height: 64,
+            color: const Color(0xFF0B1220),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: const Row(
+              children: [
+                Icon(Icons.school_outlined, color: Colors.white),
+                SizedBox(width: 10),
+                Text(
+                  'AcademiX',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 20),
-                  TextField(
-                    controller: _emailCtrl,
-                    enabled: !_loading,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _passwordCtrl,
-                    enabled: !_loading,
-                    obscureText: _obscure,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) {
-                      if (!_loading) _login();
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'Mot de passe',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        tooltip: _obscure
-                            ? 'Afficher le mot de passe'
-                            : 'Masquer le mot de passe',
-                        icon: Icon(
-                          _obscure ? Icons.visibility : Icons.visibility_off,
-                        ),
-                        onPressed: _loading
-                            ? null
-                            : () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (_error != null) ...[
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  FilledButton(
-                    onPressed: _loading ? null : _login,
-                    child: _loading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Se connecter'),
-                  ),
-                ],
-              ),
+                ),
+                Spacer(),
+                Text(
+                  'Notes & bulletins',
+                  style: TextStyle(color: Color(0xFF94A3B8)),
+                ),
+              ],
             ),
           ),
-        ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            color: const Color(0xFF111827),
+            child: Row(
+              children: [
+                for (final role in const ['Admin', 'Enseignant', 'Étudiant'])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(role),
+                      selected: _selectedRole == role,
+                      selectedColor: const Color(0xFF2563EB),
+                      labelStyle: TextStyle(
+                        color: _selectedRole == role
+                            ? Colors.white
+                            : const Color(0xFFCBD5E1),
+                        fontWeight: FontWeight.w700,
+                      ),
+                      onSelected: (_) => setState(() => _selectedRole = role),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 820;
+                final form = Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 430),
+                      child: Container(
+                        padding: const EdgeInsets.all(28),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x330F172A),
+                              blurRadius: 28,
+                              offset: Offset(0, 14),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                CircleAvatar(
+                                  radius: 24,
+                                  backgroundColor: Color(0xFF0EA5E9),
+                                  child: Icon(
+                                    Icons.school_outlined,
+                                    color: Colors.white,
+                                    size: 28,
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text(
+                                  'ISIG-GOMA',
+                                  style: TextStyle(
+                                    color: Color(0xFF0F172A),
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'ESPACE ACADÉMIQUE',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Color(0xFF64748B),
+                                letterSpacing: 1.4,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                            const Text(
+                              'Bienvenue',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Color(0xFF0F172A),
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Connectez-vous à Academix',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Color(0xFF64748B)),
+                            ),
+                            const SizedBox(height: 22),
+                            TextField(
+                              controller: _emailCtrl,
+                              enabled: !_loading,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.email],
+                              decoration: const InputDecoration(
+                                labelText: 'Email institutionnel / matricule',
+                                prefixIcon: Icon(Icons.mail_outline),
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            TextField(
+                              controller: _passwordCtrl,
+                              enabled: !_loading,
+                              obscureText: _obscure,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [AutofillHints.password],
+                              onSubmitted: (_) {
+                                if (!_loading) _login();
+                              },
+                              decoration: InputDecoration(
+                                labelText: 'Mot de passe',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                border: const OutlineInputBorder(),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscure
+                                      ? 'Afficher le mot de passe'
+                                      : 'Masquer le mot de passe',
+                                  icon: Icon(
+                                    _obscure
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                  ),
+                                  onPressed: _loading
+                                      ? null
+                                      : () => setState(
+                                          () => _obscure = !_obscure,
+                                        ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            if (_error != null) ...[
+                              Text(
+                                _error!,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            SizedBox(
+                              height: 48,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF2563EB),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: _loading ? null : _login,
+                                child: _loading
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Se connecter'),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            const Text(
+                              'Accès de démonstration',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Color(0xFF64748B),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                OutlinedButton(
+                                  onPressed: () => _fillDemo(
+                                    'admin@academix.edu',
+                                    'admin123',
+                                  ),
+                                  child: const Text('Admin'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: () =>
+                                      _fillDemo('marc@academix.edu', 'prof123'),
+                                  child: const Text('Enseignant'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: () => _fillDemo(
+                                    'claire@academix.edu',
+                                    'etu123',
+                                  ),
+                                  child: const Text('Étudiant'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+
+                if (!wide) return form;
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(48),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF38BDF8), Color(0xFF2563EB)],
+                          ),
+                        ),
+                        child: const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.school_outlined,
+                                color: Colors.white,
+                                size: 54,
+                              ),
+                              SizedBox(height: 18),
+                              Text(
+                                'Notes & bulletins',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              SizedBox(height: 10),
+                              Text(
+                                'AcadémiX • Groupe 32',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              SizedBox(height: 28),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  _LoginFeature(
+                                    'Notes',
+                                    Icons.grid_on_outlined,
+                                  ),
+                                  _LoginFeature(
+                                    'Bulletins',
+                                    Icons.description_outlined,
+                                  ),
+                                  _LoginFeature(
+                                    'Statistiques',
+                                    Icons.analytics_outlined,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: form),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LoginFeature extends StatelessWidget {
+  final String label;
+  final IconData icon;
+
+  const _LoginFeature(this.label, this.icon);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0x22FFFFFF),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0x55FFFFFF)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 18),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class AcademixPortalPage extends StatefulWidget {
-  const AcademixPortalPage({super.key});
+  final Map<String, dynamic>? user;
+
+  const AcademixPortalPage({super.key, this.user});
 
   @override
   State<AcademixPortalPage> createState() => _AcademixPortalPageState();
 }
 
 class _AcademixPortalPageState extends State<AcademixPortalPage> {
- String get apiBaseUrl => kIsWeb
-      ? 'http://localhost:3000/api'
-      : 'http://172.20.10.5:3000/api';
+  String get apiBaseUrl =>
+      kIsWeb ? 'http://localhost:3000/api' : 'http://172.20.10.5:3000/api';
   int _selectedIndex = 0;
   bool _isLoading = false;
   double _moyenneClasse = 0.0;
   double _tauxReussite = 0.0;
   List<dynamic> _top5Students = [];
   bool _isLoadingStats = false;
+  // ignore: unused_field
   bool _apiConnected = false;
   String? _errorMessage;
+  // ignore: unused_field
   Map<String, dynamic>? _currentUser;
 
   List<StudentMap> _students = [];
   List<StudentMap> _courses = [];
   List<StudentMap> _grades = [];
+  List<StudentMap> _users = [];
 
   int? _selectedStudentIdForGrades;
   int? _selectedStudentIdForBulletin;
@@ -235,10 +522,12 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
   final TextEditingController _studentSearchCtrl = TextEditingController();
   final TextEditingController _courseSearchCtrl = TextEditingController();
+  final TextEditingController _userSearchCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _currentUser = widget.user;
     _fetchAllData();
   }
 
@@ -258,6 +547,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     _disposeGradeControllers();
     _studentSearchCtrl.dispose();
     _courseSearchCtrl.dispose();
+    _userSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -339,21 +629,24 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       final studentsRes = await http.get(Uri.parse('$apiBaseUrl/students'));
       final coursesRes = await http.get(Uri.parse('$apiBaseUrl/courses'));
       final gradesRes = await http.get(Uri.parse('$apiBaseUrl/grades'));
+      final usersRes = await http.get(Uri.parse('$apiBaseUrl/users'));
 
       if (studentsRes.statusCode != 200) {
         throw Exception(
-          _extractApiError(studentsRes, 'Erreur chargement Ã©tudiants'),
+          _extractApiError(studentsRes, 'Erreur chargement étudiants'),
         );
       }
 
-      final DynamicList rawStudents = jsonDecode(studentsRes.body) as DynamicList;
+      final DynamicList rawStudents =
+          jsonDecode(studentsRes.body) as DynamicList;
       final parsedStudents = rawStudents
           .map<StudentMap>((item) => StudentMap.from(item as Map))
           .toList();
 
       var parsedCourses = <StudentMap>[];
       if (coursesRes.statusCode == 200) {
-        final DynamicList rawCourses = jsonDecode(coursesRes.body) as DynamicList;
+        final DynamicList rawCourses =
+            jsonDecode(coursesRes.body) as DynamicList;
         parsedCourses = rawCourses
             .map<StudentMap>((item) => StudentMap.from(item as Map))
             .toList();
@@ -367,12 +660,24 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             .toList();
       }
 
+      var parsedUsers = <StudentMap>[];
+      if (usersRes.statusCode == 200) {
+        final DynamicList rawUsers = jsonDecode(usersRes.body) as DynamicList;
+        parsedUsers = rawUsers
+            .map<StudentMap>((item) => StudentMap.from(item as Map))
+            .toList();
+      }
+
       if (!mounted) return;
 
       final sortedSt = List<StudentMap>.from(parsedStudents)
-        ..sort((a, b) => '${a['matricule'] ?? ''}'.compareTo('${b['matricule'] ?? ''}'));
-      final int? defaultStudentId =
-          sortedSt.isNotEmpty ? _toInt(sortedSt.first['id']) : null;
+        ..sort(
+          (a, b) =>
+              '${a['matricule'] ?? ''}'.compareTo('${b['matricule'] ?? ''}'),
+        );
+      final int? defaultStudentId = sortedSt.isNotEmpty
+          ? _toInt(sortedSt.first['id'])
+          : null;
       final nextGradeStudentId =
           _selectedStudentIdForGrades ?? defaultStudentId;
       final nextBulletinStudentId =
@@ -383,6 +688,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
         _students = parsedStudents;
         _courses = parsedCourses;
         _grades = parsedGrades;
+        _users = parsedUsers;
         _selectedStudentIdForGrades = nextGradeStudentId;
         _selectedStudentIdForBulletin = nextBulletinStudentId;
       });
@@ -404,7 +710,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     final matricule = '${student['matricule'] ?? ''}';
     final promotion = '${student['promotion'] ?? ''}';
     final emailRaw = student['email']?.toString().trim() ?? '';
-    final emailDisplay = emailRaw.isEmpty ? 'Non renseignÃ©' : emailRaw;
+    final emailDisplay = emailRaw.isEmpty ? 'Non renseigné' : emailRaw;
     final userId = student['user_id'];
 
     showDialog<void>(
@@ -415,7 +721,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const Icon(Icons.person, color: Colors.blue),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(fullName.isEmpty ? 'DÃ©tails Ã©tudiant' : fullName),
+              child: Text(fullName.isEmpty ? 'Détails étudiant' : fullName),
             ),
           ],
         ),
@@ -431,10 +737,10 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const SizedBox(height: 8),
             Text('Email : $emailDisplay'),
             const SizedBox(height: 8),
-            Text('User ID : ${userId ?? 'Non liÃ©'}'),
+            Text('User ID : ${userId ?? 'Non lié'}'),
           ],
         ),
-                actions: [
+        actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Fermer'),
@@ -456,9 +762,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     final promotionCtrl = TextEditingController(
       text: '${student?['promotion'] ?? ''}',
     );
-    final emailCtrl = TextEditingController(
-      text: '${student?['email'] ?? ''}',
-    );
+    final emailCtrl = TextEditingController(text: '${student?['email'] ?? ''}');
     bool isSubmitting = false;
 
     void disposeControllers() {
@@ -475,7 +779,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       barrierDismissible: !isSubmitting,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) => AlertDialog(
-          title: Text(isEdit ? 'Modifier lâ€™Ã©tudiant' : 'Ajouter un Ã©tudiant'),
+          title: Text(isEdit ? 'Modifier lâ€™étudiant' : 'Ajouter un étudiant'),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -514,7 +818,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Promotion *',
-                      hintText: 'Ex: L3 GÃ©nie Logiciel',
+                      hintText: 'Ex: L3 Génie Logiciel',
                       border: OutlineInputBorder(),
                     ),
                     validator: (val) => (val == null || val.trim().isEmpty)
@@ -604,8 +908,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                         if (!mounted) return;
                         _showSnack(
                           isEdit
-                              ? 'Ã‰tudiant modifiÃ© avec succÃ¨s'
-                              : 'Ã‰tudiant ajoutÃ© avec succÃ¨s',
+                              ? 'Ã‰tudiant modifié avec succès'
+                              : 'Ã‰tudiant ajouté avec succès',
                         );
                       } catch (e) {
                         if (!mounted || !dialogCtx.mounted) return;
@@ -629,7 +933,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
   void _confirmDeleteStudent(StudentMap student) {
     final id = _toInt(student['id']);
-    final fullName = '${student['full_name'] ?? 'cet Ã©tudiant'}';
+    final fullName = '${student['full_name'] ?? 'cet étudiant'}';
     final matricule = '${student['matricule'] ?? ''}';
     bool isDeleting = false;
 
@@ -640,7 +944,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
         builder: (dialogCtx, setDialogState) => AlertDialog(
           title: const Text('Confirmer la suppression'),
           content: Text(
-            'Voulez-vous vraiment supprimer $fullName ($matricule) de la base de donnÃ©es ?',
+            'Voulez-vous vraiment supprimer $fullName ($matricule) de la base de données ?',
           ),
           actions: [
             TextButton(
@@ -665,7 +969,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                         if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                         await _fetchAllData();
                         if (!mounted) return;
-                        _showSnack('Ã‰tudiant supprimÃ© avec succÃ¨s');
+                        _showSnack('Ã‰tudiant supprimé avec succès');
                       } catch (e) {
                         if (!mounted || !dialogCtx.mounted) return;
                         setDialogState(() => isDeleting = false);
@@ -702,7 +1006,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _fetchAllData,
-              child: const Text('RÃ©essayer'),
+              child: const Text('Réessayer'),
             ),
           ],
         ),
@@ -733,7 +1037,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   controller: _studentSearchCtrl,
                   decoration: InputDecoration(
                     labelText:
-                        'Rechercher un Ã©tudiant (matricule, nom, promotion)',
+                        'Rechercher un étudiant (matricule, nom, promotion)',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: query.isEmpty
                         ? null
@@ -764,8 +1068,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                 ? Center(
                     child: Text(
                       query.isEmpty
-                          ? 'Aucun Ã©tudiant enregistrÃ©.'
-                          : 'Aucun Ã©tudiant trouvÃ© pour Â« ${_studentSearchCtrl.text.trim()} Â».',
+                          ? 'Aucun étudiant enregistré.'
+                          : 'Aucun étudiant trouvé pour Â« ${_studentSearchCtrl.text.trim()} Â».',
                     ),
                   )
                 : ListView.separated(
@@ -781,9 +1085,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                         ),
                         child: ListTile(
                           onTap: () => _showStudentDetailsDialog(s),
-                          leading: CircleAvatar(
-                            child: Text('${index + 1}'),
-                          ),
+                          leading: CircleAvatar(child: Text('${index + 1}')),
                           title: Text(
                             '${s['full_name'] ?? ''} (${s['matricule'] ?? ''})',
                             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -793,7 +1095,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                             spacing: 4,
                             children: [
                               IconButton(
-                                tooltip: 'DÃ©tails',
+                                tooltip: 'Détails',
                                 icon: const Icon(Icons.visibility),
                                 onPressed: () => _showStudentDetailsDialog(s),
                               ),
@@ -805,7 +1107,10 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                               ),
                               IconButton(
                                 tooltip: 'Supprimer',
-                                icon: const Icon(Icons.delete, color: Colors.red),
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.red,
+                                ),
                                 onPressed: () => _confirmDeleteStudent(s),
                               ),
                             ],
@@ -822,11 +1127,11 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
   void _showCourseDetailsDialog(StudentMap course) {
     final title = '${course['title'] ?? course['name'] ?? 'Cours'}';
-    final code = '${course['code'] ?? 'Non renseignÃ©'}';
+    final code = '${course['code'] ?? 'Non renseigné'}';
     final promo =
-        '${course['promotion'] ?? course['promo'] ?? 'Non renseignÃ©e'}';
+        '${course['promotion'] ?? course['promo'] ?? 'Non renseignée'}';
     final teacher =
-        '${course['teacher_name'] ?? course['teacher'] ?? 'Non assignÃ©'}';
+        '${course['teacher_name'] ?? course['teacher'] ?? 'Non assigné'}';
 
     showDialog<void>(
       context: context,
@@ -915,12 +1220,12 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     controller: titleCtrl,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                      labelText: 'IntitulÃ© du cours *',
-                      hintText: 'Ex: DÃ©veloppement Mobile',
+                      labelText: 'Intitulé du cours *',
+                      hintText: 'Ex: Développement Mobile',
                       border: OutlineInputBorder(),
                     ),
                     validator: (val) => (val == null || val.trim().isEmpty)
-                        ? 'IntitulÃ© requis'
+                        ? 'Intitulé requis'
                         : null,
                   ),
                   const SizedBox(height: 12),
@@ -929,7 +1234,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Promotion *',
-                      hintText: 'Ex: L3 GÃ©nie Logiciel',
+                      hintText: 'Ex: L3 Génie Logiciel',
                       border: OutlineInputBorder(),
                     ),
                     validator: (val) => (val == null || val.trim().isEmpty)
@@ -952,27 +1257,17 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           ),
           actions: [
             TextButton(
-              onPressed: isSubmitting
-                  ? null
-                  : () {
-                      Navigator.pop(dialogCtx);
-                      disposeControllers();
-                    },
+              onPressed: () {
+                Navigator.pop(dialogCtx);
+                disposeControllers();
+              },
               child: const Text('Annuler'),
             ),
             FilledButton(
-              onPressed: isSubmitting
-                  ? null
-                  : () {
-                      // Branchez ici l'appel POST/PUT vers $apiBaseUrl/courses selon votre API
-                    },
-              child: isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(isEdit ? 'Enregistrer' : 'Ajouter'),
+              onPressed: () {
+                // Branchez ici l'appel POST/PUT vers $apiBaseUrl/courses selon votre API
+              },
+              child: Text(isEdit ? 'Enregistrer' : 'Ajouter'),
             ),
           ],
         ),
@@ -1014,7 +1309,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                         }
                         if (ctx.mounted) Navigator.pop(ctx);
                         await _fetchAllData();
-                        _showSnack('Cours supprimÃ© avec succÃ¨s');
+                        _showSnack('Cours supprimé avec succès');
                       } catch (e) {
                         setDialogState(() => isDeleting = false);
                         _showSnack('$e', isError: true);
@@ -1047,8 +1342,11 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       if (query.isEmpty) return true;
       final code = '${c['code'] ?? ''}'.toLowerCase();
       final title = '${c['title'] ?? c['name'] ?? ''}'.toLowerCase();
-      final teacher = '${c['teacher_name'] ?? c['teacher'] ?? ''}'.toLowerCase();
-      return code.contains(query) || title.contains(query) || teacher.contains(query);
+      final teacher = '${c['teacher_name'] ?? c['teacher'] ?? ''}'
+          .toLowerCase();
+      return code.contains(query) ||
+          title.contains(query) ||
+          teacher.contains(query);
     }).toList();
 
     return Padding(
@@ -1061,7 +1359,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                 child: TextField(
                   controller: _courseSearchCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Rechercher un cours (code, intitulÃ©, enseignant)',
+                    labelText:
+                        'Rechercher un cours (code, intitulé, enseignant)',
                     prefixIcon: Icon(Icons.search),
                     border: OutlineInputBorder(),
                   ),
@@ -1079,14 +1378,14 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           const SizedBox(height: 16),
           Expanded(
             child: filtered.isEmpty
-                ? const Center(child: Text('Aucun cours trouvÃ©.'))
+                ? const Center(child: Text('Aucun cours trouvé.'))
                 : ListView.separated(
                     itemCount: filtered.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final c = filtered[index];
                       final teacher =
-                          '${c['teacher_name'] ?? c['teacher'] ?? 'Non assignÃ©'}';
+                          '${c['teacher_name'] ?? c['teacher'] ?? 'Non assigné'}';
                       return Card(
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -1094,9 +1393,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: ListTile(
-                          leading: CircleAvatar(
-                            child: Text('${index + 1}'),
-                          ),
+                          leading: CircleAvatar(child: Text('${index + 1}')),
                           title: Text(
                             _formatCourseLabel(c),
                             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -1106,18 +1403,22 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                             spacing: 4,
                             children: [
                               IconButton(
-                                tooltip: 'DÃ©tails',
+                                tooltip: 'Détails',
                                 icon: const Icon(Icons.visibility),
                                 onPressed: () => _showCourseDetailsDialog(c),
                               ),
                               IconButton(
                                 tooltip: 'Modifier',
                                 icon: const Icon(Icons.edit),
-                                onPressed: () => _openCourseFormDialog(course: c),
+                                onPressed: () =>
+                                    _openCourseFormDialog(course: c),
                               ),
                               IconButton(
                                 tooltip: 'Supprimer',
-                                icon: const Icon(Icons.delete, color: Colors.red),
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.red,
+                                ),
                                 onPressed: () => _confirmDeleteCourse(c),
                               ),
                             ],
@@ -1161,7 +1462,9 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     return _examCtrls.putIfAbsent(
       courseId,
       () => TextEditingController(
-        text: existing?['exam_score'] != null ? '${existing!['exam_score']}' : '',
+        text: existing?['exam_score'] != null
+            ? '${existing!['exam_score']}'
+            : '',
       ),
     );
   }
@@ -1179,7 +1482,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
   Future<void> _saveCourseGrade(int studentId, StudentMap course) async {
     final courseId = _toInt(course['id']);
     final ccText = _ccCtrls[courseId]?.text.trim().replaceAll(',', '.') ?? '';
-    final examText = _examCtrls[courseId]?.text.trim().replaceAll(',', '.') ?? '';
+    final examText =
+        _examCtrls[courseId]?.text.trim().replaceAll(',', '.') ?? '';
     final cc = double.tryParse(ccText);
     final exam = double.tryParse(examText);
 
@@ -1214,12 +1518,13 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
       await _fetchAllData();
       _resetGradeControllersForStudent(studentId);
-      _showSnack('Note enregistrÃ©e pour ${_formatCourseLabel(course)}.');
+      _showSnack('Note enregistrée pour ${_formatCourseLabel(course)}.');
     } catch (e) {
       _showSnack('$e', isError: true);
     }
   }
 
+  // ignore: unused_element
   Widget _buildGradesEntryTab() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -1229,7 +1534,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
     if (students.isEmpty || courses.isEmpty) {
       return const Center(
-        child: Text('Ajoutez dâ€™abord des Ã©tudiants et des cours.'),
+        child: Text('Ajoutez dâ€™abord des étudiants et des cours.'),
       );
     }
 
@@ -1247,14 +1552,16 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           DropdownButtonFormField<int>(
             initialValue: studentId,
             decoration: const InputDecoration(
-              labelText: 'SÃ©lectionner un Ã©tudiant',
+              labelText: 'Sélectionner un étudiant',
               border: OutlineInputBorder(),
             ),
             items: students.map((s) {
               final id = _toInt(s['id']);
               return DropdownMenuItem<int>(
                 value: id,
-                child: Text('${s['full_name'] ?? ''} (${s['matricule'] ?? ''})'),
+                child: Text(
+                  '${s['full_name'] ?? ''} (${s['matricule'] ?? ''})',
+                ),
               );
             }).toList(),
             onChanged: (val) {
@@ -1277,8 +1584,12 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                 final ccCtrl = _getCcCtrl(courseId, existing);
                 final examCtrl = _getExamCtrl(courseId, existing);
 
-                final ccVal = double.tryParse(ccCtrl.text.trim().replaceAll(',', '.'));
-                final examVal = double.tryParse(examCtrl.text.trim().replaceAll(',', '.'));
+                final ccVal = double.tryParse(
+                  ccCtrl.text.trim().replaceAll(',', '.'),
+                );
+                final examVal = double.tryParse(
+                  examCtrl.text.trim().replaceAll(',', '.'),
+                );
                 final hasBoth = ccVal != null && examVal != null;
                 final previewAvg = hasBoth
                     ? _computeAverage(course, ccVal, examVal)
@@ -1291,12 +1602,13 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
-                        CircleAvatar(
-                          child: Text('${index + 1}'),
-                        ),
+                        CircleAvatar(child: Text('${index + 1}')),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -1304,11 +1616,13 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                             children: [
                               Text(
                                 _formatCourseLabel(course),
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                               if (previewAvg != null)
                                 Text(
-                                  'Moyenne aperÃ§u : ${previewAvg.toStringAsFixed(2)} / 20',
+                                  'Moyenne aperçu : ${previewAvg.toStringAsFixed(2)} / 20',
                                 ),
                             ],
                           ),
@@ -1317,7 +1631,9 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                           width: 90,
                           child: TextField(
                             controller: ccCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'CC /20',
                               border: OutlineInputBorder(),
@@ -1330,7 +1646,9 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                           width: 90,
                           child: TextField(
                             controller: examCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Exam /20',
                               border: OutlineInputBorder(),
@@ -1374,6 +1692,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     }
   }
 
+  // ignore: unused_element
   Widget _buildStatsDashboard() {
     if (_isLoadingStats) {
       return const Center(child: CircularProgressIndicator());
@@ -1412,7 +1731,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
               const SizedBox(width: 16),
               Expanded(
                 child: _buildKpiCard(
-                  title: 'Taux de rÃ©ussite',
+                  title: 'Taux de réussite',
                   value: '${_tauxReussite.toStringAsFixed(1)} %',
                   icon: Icons.check_circle_outline,
                   color: _tauxReussite >= 50 ? Colors.green : Colors.orange,
@@ -1422,17 +1741,19 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           ),
           const SizedBox(height: 24),
           const Text(
-            'Top 5 des Ã©tudiants',
+            'Top 5 des étudiants',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
           Card(
             elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: _top5Students.isEmpty
                 ? const Padding(
                     padding: EdgeInsets.all(20),
-                    child: Text('Aucune note enregistrÃ©e pour le moment.'),
+                    child: Text('Aucune note enregistrée pour le moment.'),
                   )
                 : ListView.separated(
                     shrinkWrap: true,
@@ -1450,10 +1771,10 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                           backgroundColor: rank == 1
                               ? Colors.amber
                               : (rank == 2
-                                  ? Colors.grey.shade400
-                                  : (rank == 3
-                                      ? Colors.brown.shade300
-                                      : Colors.indigo.shade50)),
+                                    ? Colors.grey.shade400
+                                    : (rank == 3
+                                          ? Colors.brown.shade300
+                                          : Colors.indigo.shade50)),
                           child: Text(
                             '#$rank',
                             style: TextStyle(
@@ -1466,17 +1787,20 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                           '${student['nom'] ?? ''} ${student['prenom'] ?? ''}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        subtitle:
-                            Text('Matricule : ${student['matricule'] ?? '-'}'),
+                        subtitle: Text(
+                          'Matricule : ${student['matricule'] ?? '-'}',
+                        ),
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: moyenne >= 10
-                                ? Colors.green.withOpacity(0.12)
-                                : Colors.red.withOpacity(0.12),
+                                ? Colors.green.withValues(alpha: 0.12)
+                                : Colors.red.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(20),
-                          ),
+                          ), // BoxDecoration
                           child: Text(
                             '${moyenne.toStringAsFixed(2)} / 20',
                             style: TextStyle(
@@ -1511,7 +1835,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           children: [
             CircleAvatar(
               radius: 24,
-              backgroundColor: color.withOpacity(0.12),
+              backgroundColor: color.withValues(alpha: 0.12),
               child: Icon(icon, color: color, size: 28),
             ),
             const SizedBox(width: 16),
@@ -1536,17 +1860,19 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     );
   }
 
+  // ignore: unused_element
   Widget _buildBulletinsTab() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
     final students = _sortedStudents();
     if (students.isEmpty) {
-      return const Center(child: Text('Aucun Ã©tudiant disponible.'));
+      return const Center(child: Text('Aucun étudiant disponible.'));
     }
 
     final validStudentIds = students.map((s) => _toInt(s['id'])).toSet();
-    final studentId = (_selectedStudentIdForBulletin != null &&
+    final studentId =
+        (_selectedStudentIdForBulletin != null &&
             validStudentIds.contains(_selectedStudentIdForBulletin))
         ? _selectedStudentIdForBulletin!
         : _toInt(students.first['id']);
@@ -1596,14 +1922,16 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           DropdownButtonFormField<int>(
             initialValue: studentId,
             decoration: const InputDecoration(
-              labelText: 'Bulletin de lâ€™Ã©tudiant',
+              labelText: 'Bulletin de lâ€™étudiant',
               border: OutlineInputBorder(),
             ),
             items: students.map((s) {
               final id = _toInt(s['id']);
               return DropdownMenuItem<int>(
                 value: id,
-                child: Text('${s['full_name'] ?? ''} (${s['matricule'] ?? ''})'),
+                child: Text(
+                  '${s['full_name'] ?? ''} (${s['matricule'] ?? ''})',
+                ),
               );
             }).toList(),
             onChanged: (val) {
@@ -1619,7 +1947,10 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
               Expanded(
                 child: Text(
                   '${student['full_name'] ?? ''} - ${student['promotion'] ?? ''}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1629,7 +1960,11 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     final map = Map<String, dynamic>.from(row);
                     return {
                       'code': map['code'] ?? map['course_code'] ?? '',
-                      'title': map['title'] ?? map['course_title'] ?? map['name'] ?? '',
+                      'title':
+                          map['title'] ??
+                          map['course_title'] ??
+                          map['name'] ??
+                          '',
                       'cc_score': map['cc_score'] ?? 0.0,
                       'exam_score': map['exam_score'] ?? 0.0,
                       'average': map['average'] ?? map['final_score'] ?? 0.0,
@@ -1651,7 +1986,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Moyenne gÃ©nÃ©rale : ${generalAvg.toStringAsFixed(2)} / 20',
+            'Moyenne générale : ${generalAvg.toStringAsFixed(2)} / 20',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
@@ -1687,19 +2022,21 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
         ],
       ),
     );
- final List<Enseignant> _teachers = [
+  } // <-- accolade fermante manquante de _buildBulletinsTab()
+
+  final List<Enseignant> _teachers = [
     Enseignant(
       id: 'ENS-01',
       nomComplet: 'Dr. Jean Mukendi',
       email: 'j.mukendi@academix.edu',
-      specialite: 'MathÃ©matiques & AlgÃ¨bre',
+      specialite: 'Mathématiques & Algèbre',
       statut: 'Actif',
     ),
     Enseignant(
       id: 'ENS-02',
       nomComplet: 'Prof. Claire Kabongo',
       email: 'c.kabongo@academix.edu',
-      specialite: 'Informatique & Bases de donnÃ©es',
+      specialite: 'Informatique & Bases de données',
       statut: 'Actif',
     ),
   ];
@@ -1723,7 +2060,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const SizedBox(height: 6),
             Text('Email : ${teacher.email}'),
             const SizedBox(height: 6),
-            Text('SpÃ©cialitÃ© : ${teacher.specialite}'),
+            Text('Spécialité : ${teacher.specialite}'),
             const SizedBox(height: 6),
             Text('Statut : ${teacher.statut}'),
           ],
@@ -1750,7 +2087,9 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(
-            existing == null ? 'Ajouter un enseignant' : 'Modifier l\'enseignant',
+            existing == null
+                ? 'Ajouter un enseignant'
+                : 'Modifier l\'enseignant',
           ),
           content: SingleChildScrollView(
             child: Form(
@@ -1784,23 +2123,26 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   TextFormField(
                     controller: specCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'SpÃ©cialitÃ©',
+                      labelText: 'Spécialité',
                       border: OutlineInputBorder(),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'SpÃ©cialitÃ© obligatoire'
+                        ? 'Spécialité obligatoire'
                         : null,
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
-                    value: statut,
+                    initialValue: statut,
                     decoration: const InputDecoration(
                       labelText: 'Statut',
                       border: OutlineInputBorder(),
                     ),
                     items: const [
                       DropdownMenuItem(value: 'Actif', child: Text('Actif')),
-                      DropdownMenuItem(value: 'Inactif', child: Text('Inactif')),
+                      DropdownMenuItem(
+                        value: 'Inactif',
+                        child: Text('Inactif'),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) {
@@ -1821,7 +2163,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
                 final nextNumber = _teachers.length + 1;
-                final newId = existing?.id ??
+                final newId =
+                    existing?.id ??
                     'ENS-${nextNumber.toString().padLeft(2, '0')}';
                 final updated = Enseignant(
                   id: newId,
@@ -1834,7 +2177,9 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   if (existing == null) {
                     _teachers.add(updated);
                   } else {
-                    final idx = _teachers.indexWhere((t) => t.id == existing.id);
+                    final idx = _teachers.indexWhere(
+                      (t) => t.id == existing.id,
+                    );
                     if (idx != -1) _teachers[idx] = updated;
                   }
                 });
@@ -1898,7 +2243,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   controller: _teacherSearchCtrl,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'Rechercher par nom, spÃ©cialitÃ© ou email...',
+                    hintText: 'Rechercher par nom, spécialité ou email...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: query.isEmpty
                         ? null
@@ -1942,7 +2287,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   child: Text(
                     query.isEmpty
                         ? 'Aucun enseignant. Cliquez sur Â« Ajouter Â» pour commencer.'
-                        : 'Aucun enseignant trouvÃ© pour Â« ${_teacherSearchCtrl.text} Â».',
+                        : 'Aucun enseignant trouvé pour Â« ${_teacherSearchCtrl.text} Â».',
                   ),
                 )
               : ListView.builder(
@@ -1974,17 +2319,24 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                           children: [
                             TextButton.icon(
                               onPressed: () => _consultTeacher(teacher),
-                              icon: const Icon(Icons.visibility_outlined, size: 18),
+                              icon: const Icon(
+                                Icons.visibility_outlined,
+                                size: 18,
+                              ),
                               label: const Text('Consulter'),
                             ),
                             IconButton(
-                              onPressed: () => _openTeacherForm(existing: teacher),
+                              onPressed: () =>
+                                  _openTeacherForm(existing: teacher),
                               icon: const Icon(Icons.edit_outlined),
                               tooltip: 'Modifier',
                             ),
                             IconButton(
                               onPressed: () => _confirmDeleteTeacher(teacher),
-                              icon: const Icon(Icons.delete_outline, color: Colors.red),
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.red,
+                              ),
                               tooltip: 'Supprimer',
                             ),
                           ],
@@ -1998,35 +2350,730 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     );
   }
 
+  Widget _buildUsersTab() {
+    final query = _userSearchCtrl.text.trim().toLowerCase();
+    final users = _users.where((user) {
+      if (query.isEmpty) return true;
+      return '${user['name'] ?? ''}'.toLowerCase().contains(query) ||
+          '${user['email'] ?? ''}'.toLowerCase().contains(query) ||
+          '${user['role'] ?? ''}'.toLowerCase().contains(query);
+    }).toList();
+
+    Future<void> editUser([StudentMap? existing]) async {
+      final nameCtrl = TextEditingController(
+        text: '${existing?['name'] ?? ''}',
+      );
+      final emailCtrl = TextEditingController(
+        text: '${existing?['email'] ?? ''}',
+      );
+      final passwordCtrl = TextEditingController();
+      var role = '${existing?['role'] ?? 'student'}';
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(
+              existing == null
+                  ? 'Ajouter un utilisateur'
+                  : 'Modifier l’utilisateur',
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Nom'),
+                ),
+                TextField(
+                  controller: emailCtrl,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                ),
+                TextField(
+                  controller: passwordCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Mot de passe'),
+                ),
+                DropdownButton<String>(
+                  value: role,
+                  items: const [
+                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                    DropdownMenuItem(
+                      value: 'teacher',
+                      child: Text('Enseignant'),
+                    ),
+                    DropdownMenuItem(value: 'student', child: Text('Étudiant')),
+                  ],
+                  onChanged: (value) =>
+                      setDialogState(() => role = value ?? role),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  final body = {
+                    'name': nameCtrl.text.trim(),
+                    'email': emailCtrl.text.trim(),
+                    'password': passwordCtrl.text,
+                    'role': role,
+                  };
+                  final res = existing == null
+                      ? await http.post(
+                          Uri.parse('$apiBaseUrl/users'),
+                          headers: const {'Content-Type': 'application/json'},
+                          body: jsonEncode(body),
+                        )
+                      : await http.put(
+                          Uri.parse('$apiBaseUrl/users/${existing['id']}'),
+                          headers: const {'Content-Type': 'application/json'},
+                          body: jsonEncode(body),
+                        );
+                  if (res.statusCode == 200 || res.statusCode == 201) {
+                    if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    await _fetchAllData();
+                  }
+                },
+                child: const Text('Enregistrer'),
+              ),
+            ],
+          ),
+        ),
+      );
+      nameCtrl.dispose();
+      emailCtrl.dispose();
+      passwordCtrl.dispose();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _userSearchCtrl,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    labelText: 'Rechercher un utilisateur',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton.icon(
+                onPressed: () => editUser(),
+                icon: const Icon(Icons.add),
+                label: const Text('Ajouter'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: ListView(
+              children: users
+                  .map(
+                    (user) => Card(
+                      child: ListTile(
+                        leading: const CircleAvatar(child: Icon(Icons.person)),
+                        title: Text('${user['name'] ?? ''}'),
+                        subtitle: Text(
+                          '${user['email'] ?? ''} • ${user['role'] ?? ''}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () => editUser(user),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'Supprimer',
+                              onPressed: () async {
+                                final res = await http.delete(
+                                  Uri.parse('$apiBaseUrl/users/${user['id']}'),
+                                );
+                                if (res.statusCode != 200) {
+                                  if (!mounted) return;
+                                  _showSnack(
+                                    _extractApiError(
+                                      res,
+                                      'Suppression impossible',
+                                    ),
+                                    isError: true,
+                                  );
+                                  return;
+                                }
+                                await _fetchAllData();
+                                if (!mounted) return;
+                                _showSnack('Utilisateur supprimé.');
+                              },
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tabs = <Widget>[
       _buildStudentsTab(),
       _buildCoursesTab(),
       _buildTeachersTab(),
+      _buildGradesEntryTab(),
+      _buildBulletinsTab(),
+      _buildUsersTab(),
+      StatsDashboardView(
+        apiBaseUrl: kIsWeb
+            ? 'http://localhost:3000'
+            : 'http://172.20.10.5:3000',
+      ),
     ];
     final safeIndex = _selectedIndex.clamp(0, tabs.length - 1);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('AcadémiX'),
+    final width = MediaQuery.sizeOf(context).width;
+    final destinations = const [
+      NavigationRailDestination(
+        icon: Icon(Icons.people_outline),
+        selectedIcon: Icon(Icons.people),
+        label: Text('Étudiants'),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : tabs[safeIndex],
+      NavigationRailDestination(
+        icon: Icon(Icons.book_outlined),
+        selectedIcon: Icon(Icons.book),
+        label: Text('Cours'),
+      ),
+      NavigationRailDestination(
+        icon: Icon(Icons.school_outlined),
+        selectedIcon: Icon(Icons.school),
+        label: Text('Enseignants'),
+      ),
+      NavigationRailDestination(
+        icon: Icon(Icons.grade_outlined),
+        selectedIcon: Icon(Icons.grade),
+        label: Text('Notes'),
+      ),
+      NavigationRailDestination(
+        icon: Icon(Icons.article_outlined),
+        selectedIcon: Icon(Icons.article),
+        label: Text('Bulletins'),
+      ),
+      NavigationRailDestination(
+        icon: Icon(Icons.manage_accounts_outlined),
+        selectedIcon: Icon(Icons.manage_accounts),
+        label: Text('Utilisateurs'),
+      ),
+      NavigationRailDestination(
+        icon: Icon(Icons.analytics_outlined),
+        selectedIcon: Icon(Icons.analytics),
+        label: Text('Statistiques'),
+      ),
+    ];
+
+    Widget sidebar() => Container(
+      width: 220,
+      color: const Color(0xFF0F172A),
+      child: SafeArea(
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(
+                'AcadémiX',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            ...List.generate(destinations.length, (index) {
+              final labels = [
+                'Étudiants',
+                'Cours',
+                'Enseignants',
+                'Notes',
+                'Bulletins',
+                'Utilisateurs',
+                'Statistiques',
+              ];
+              final icons = [
+                Icons.people,
+                Icons.book,
+                Icons.school,
+                Icons.grade,
+                Icons.article,
+                Icons.manage_accounts,
+                Icons.analytics,
+              ];
+              return ListTile(
+                selected: safeIndex == index,
+                selectedTileColor: const Color(0xFF312E81),
+                leading: Icon(icons[index], color: Colors.white),
+                title: Text(
+                  labels[index],
+                  style: const TextStyle(color: Colors.white),
+                ),
+                onTap: () => setState(() => _selectedIndex = index),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+
+    final content = _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : tabs[safeIndex];
+
+    if (width >= 900) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Administration AcadémiX'),
+          backgroundColor: const Color(0xFFF8FAFC),
+        ),
+        body: Row(
+          children: [
+            sidebar(),
+            Expanded(child: content),
+          ],
+        ),
+      );
+    }
+
+    if (width >= 700) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Administration AcadémiX')),
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: safeIndex,
+              onDestinationSelected: (index) =>
+                  setState(() => _selectedIndex = index),
+              labelType: NavigationRailLabelType.all,
+              destinations: destinations,
+            ),
+            Expanded(child: content),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Administration AcadémiX')),
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const ListTile(
+                title: Text(
+                  'AcadémiX',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.people),
+                title: const Text('Étudiants'),
+                selected: safeIndex == 0,
+                onTap: () {
+                  setState(() => _selectedIndex = 0);
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.book),
+                title: const Text('Cours'),
+                selected: safeIndex == 1,
+                onTap: () {
+                  setState(() => _selectedIndex = 1);
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.school),
+                title: const Text('Enseignants'),
+                selected: safeIndex == 2,
+                onTap: () {
+                  setState(() => _selectedIndex = 2);
+                  Navigator.pop(context);
+                },
+              ),
+              for (final item in [
+                (3, Icons.grade, 'Notes'),
+                (4, Icons.article, 'Bulletins'),
+                (5, Icons.manage_accounts, 'Utilisateurs'),
+                (6, Icons.analytics, 'Statistiques'),
+              ])
+                ListTile(
+                  leading: Icon(item.$2),
+                  title: Text(item.$3),
+                  selected: safeIndex == item.$1,
+                  onTap: () {
+                    setState(() => _selectedIndex = item.$1);
+                    Navigator.pop(context);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+      body: content,
       bottomNavigationBar: NavigationBar(
         selectedIndex: safeIndex,
-        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.people), label: 'Étudiants'),
           NavigationDestination(icon: Icon(Icons.book), label: 'Cours'),
           NavigationDestination(icon: Icon(Icons.school), label: 'Enseignants'),
+          NavigationDestination(icon: Icon(Icons.grade), label: 'Notes'),
+          NavigationDestination(icon: Icon(Icons.article), label: 'Bulletins'),
+          NavigationDestination(
+            icon: Icon(Icons.manage_accounts),
+            label: 'Utilisateurs',
+          ),
+          NavigationDestination(icon: Icon(Icons.analytics), label: 'Stats'),
         ],
       ),
     );
   }
+}
 
+class RolePortalPage extends StatelessWidget {
+  final Map<String, dynamic> user;
+
+  const RolePortalPage({super.key, required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final role = '${user['role'] ?? ''}'.toLowerCase();
+    if (role == 'admin') {
+      return AcademixShell(
+        user: user,
+        adminContent: AcademixPortalPage(user: user),
+      );
+    }
+    return AcademixShell(user: user);
+  }
 }
+
+class RoleWorkspacePage extends StatefulWidget {
+  final Map<String, dynamic> user;
+
+  const RoleWorkspacePage({super.key, required this.user});
+
+  @override
+  State<RoleWorkspacePage> createState() => _RoleWorkspacePageState();
 }
+
+class _RoleWorkspacePageState extends State<RoleWorkspacePage> {
+  String get apiBaseUrl =>
+      kIsWeb ? 'http://localhost:3000/api' : 'http://172.20.10.5:3000/api';
+
+  bool _loading = true;
+  String? _error;
+  List<dynamic> _courses = [];
+  List<dynamic> _grades = [];
+  Map<String, dynamic>? _bulletin;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final role = '${widget.user['role'] ?? ''}'.toLowerCase();
+      final coursesRes = await http.get(Uri.parse('$apiBaseUrl/courses'));
+      if (coursesRes.statusCode != 200) {
+        throw Exception('Chargement des cours impossible.');
+      }
+      final courses = jsonDecode(coursesRes.body) as List<dynamic>;
+
+      if (role == 'student') {
+        final studentsRes = await http.get(Uri.parse('$apiBaseUrl/students'));
+        if (studentsRes.statusCode == 200) {
+          final students = jsonDecode(studentsRes.body) as List<dynamic>;
+          dynamic match;
+          for (final item in students) {
+            final student = item as Map;
+            if ('${student['email'] ?? ''}'.toLowerCase() ==
+                    '${widget.user['email'] ?? ''}'.toLowerCase() ||
+                '${student['full_name'] ?? ''}'.toLowerCase() ==
+                    '${widget.user['name'] ?? ''}'.toLowerCase()) {
+              match = student;
+              break;
+            }
+          }
+          if (match != null) {
+            final bulletinRes = await http.get(
+              Uri.parse('$apiBaseUrl/bulletins/${match['id']}'),
+            );
+            if (bulletinRes.statusCode == 200) {
+              _bulletin = Map<String, dynamic>.from(
+                jsonDecode(bulletinRes.body) as Map,
+              );
+            }
+          }
+        }
+      } else {
+        final gradesRes = await http.get(Uri.parse('$apiBaseUrl/grades'));
+        if (gradesRes.statusCode == 200) {
+          _grades = jsonDecode(gradesRes.body) as List<dynamic>;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _courses = courses;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  double _weightedAverage(Map<String, dynamic> course) {
+    final cc = _toDouble(course['cc_score']);
+    final exam = _toDouble(course['exam_score']);
+    final ccWeight = _toDouble(course['cc_weight'], 0.4);
+    final examWeight = _toDouble(course['exam_weight'], 0.6);
+    return cc * ccWeight + exam * examWeight;
+  }
+
+  double _toDouble(dynamic value, [double fallback = 0]) {
+    if (value is num) return value.toDouble();
+    return double.tryParse('$value') ?? fallback;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final role = '${widget.user['role'] ?? ''}'.toLowerCase();
+    final isStudent = role == 'student';
+    final title = isStudent ? 'Espace étudiant' : 'Espace enseignant';
+    final width = MediaQuery.sizeOf(context).width;
+    final nav = NavigationRail(
+      selectedIndex: 0,
+      labelType: NavigationRailLabelType.all,
+      destinations: const [
+        NavigationRailDestination(
+          icon: Icon(Icons.dashboard_outlined),
+          label: Text('Tableau'),
+        ),
+      ],
+      onDestinationSelected: (_) {},
+    );
+
+    final body = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+        ? Center(child: Text(_error!))
+        : SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Bonjour ${widget.user['name'] ?? ''}',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 16),
+                if (isStudent && _bulletin != null) ...[
+                  Text(
+                    'Bulletin',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: () {
+                      final student = Map<String, dynamic>.from(
+                        _bulletin!['student'] as Map,
+                      );
+                      final summary = Map<String, dynamic>.from(
+                        _bulletin!['summary'] as Map,
+                      );
+                      BulletinPdfService.exportBulletinPdf(
+                        studentName: '${student['full_name'] ?? ''}',
+                        matricule: '${student['matricule'] ?? ''}',
+                        promotion: '${student['promotion'] ?? ''}',
+                        grades: _bulletin!['courses'] as List<dynamic>,
+                        generalAverage: (summary['general_average'] as num)
+                            .toDouble(),
+                      );
+                    },
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Exporter le bulletin PDF'),
+                  ),
+                  const SizedBox(height: 8),
+                  ...((_bulletin!['courses'] as List<dynamic>? ?? []).map(
+                    (item) => Card(
+                      child: ListTile(
+                        title: Text('${(item as Map)['title'] ?? ''}'),
+                        subtitle: Text(
+                          'Moyenne : ${((item['course_average'] ?? 0) as num).toStringAsFixed(2)}',
+                        ),
+                      ),
+                    ),
+                  )),
+                ] else if (!isStudent) ...[
+                  Text(
+                    'Notes disponibles',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  ..._grades.map((item) {
+                    final grade = Map<String, dynamic>.from(item as Map);
+                    return Card(
+                      child: ListTile(
+                        title: Text('${grade['student_name'] ?? ''}'),
+                        subtitle: Text(
+                          '${grade['code'] ?? ''} • CC ${grade['cc_score']} • Examen ${grade['exam_score']}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_weightedAverage(grade).toStringAsFixed(2)),
+                            IconButton(
+                              tooltip: 'Modifier la note',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () async {
+                                final ccCtrl = TextEditingController(
+                                  text: '${grade['cc_score'] ?? ''}',
+                                );
+                                final examCtrl = TextEditingController(
+                                  text: '${grade['exam_score'] ?? ''}',
+                                );
+                                await showDialog<void>(
+                                  context: context,
+                                  builder: (dialogContext) => AlertDialog(
+                                    title: const Text('Modifier les notes'),
+                                    content: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextField(
+                                          controller: ccCtrl,
+                                          keyboardType: TextInputType.number,
+                                          decoration: const InputDecoration(
+                                            labelText: 'CC',
+                                          ),
+                                        ),
+                                        TextField(
+                                          controller: examCtrl,
+                                          keyboardType: TextInputType.number,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Examen',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(dialogContext),
+                                        child: const Text('Annuler'),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () async {
+                                          final res = await http.post(
+                                            Uri.parse('$apiBaseUrl/grades'),
+                                            headers: const {
+                                              'Content-Type':
+                                                  'application/json',
+                                            },
+                                            body: jsonEncode({
+                                              'student_id': grade['student_id'],
+                                              'course_id': grade['course_id'],
+                                              'cc_score': ccCtrl.text,
+                                              'exam_score': examCtrl.text,
+                                            }),
+                                          );
+                                          if (res.statusCode == 200 &&
+                                              dialogContext.mounted) {
+                                            Navigator.pop(dialogContext);
+                                          }
+                                          await _load();
+                                        },
+                                        child: const Text('Enregistrer'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                ccCtrl.dispose();
+                                examCtrl.dispose();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ] else
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('Bulletin indisponible pour ce compte.'),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                Text('Cours', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                ..._courses.map(
+                  (item) => Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.menu_book_outlined),
+                      title: Text('${(item)['title'] ?? ''}'),
+                      subtitle: Text(
+                        '${item['code'] ?? ''} • ${item['promotion'] ?? ''}',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      body: width >= 700
+          ? Row(
+              children: [
+                nav,
+                const VerticalDivider(width: 1),
+                Expanded(child: body),
+              ],
+            )
+          : body,
+    );
+  }
+}
+
 class Enseignant {
   final String id;
   final String nomComplet;
@@ -2078,22 +3125,22 @@ class _EnseignantTabState extends State<EnseignantTab> {
       id: 'ENS-01',
       nomComplet: 'Dr. Jean Mukendi',
       email: 'j.mukendi@academix.edu',
-      specialite: 'MathÃ©matiques & AlgÃ¨bre',
+      specialite: 'Mathématiques & Algèbre',
       statut: 'Actif',
     ),
     const Enseignant(
       id: 'ENS-02',
       nomComplet: 'Prof. Claire Kabongo',
       email: 'c.kabongo@academix.edu',
-      specialite: 'Informatique & Bases de donnÃ©es',
+      specialite: 'Informatique & Bases de données',
       statut: 'Actif',
     ),
     const Enseignant(
       id: 'ENS-03',
       nomComplet: 'M. Patrick Bahati',
       email: 'p.bahati@academix.edu',
-      specialite: 'Physique AppliquÃ©e',
-      statut: 'En congÃ©',
+      specialite: 'Physique Appliquée',
+      statut: 'En congé',
     ),
   ];
 
@@ -2137,7 +3184,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
-            Text('SpÃ©cialitÃ© : ${enseignant.specialite}'),
+            Text('Spécialité : ${enseignant.specialite}'),
             const SizedBox(height: 4),
             Text('Email : ${enseignant.email}'),
             const SizedBox(height: 4),
@@ -2215,8 +3262,8 @@ class _EnseignantTabState extends State<EnseignantTab> {
                         controller: specCtrl,
                         textInputAction: TextInputAction.done,
                         decoration: const InputDecoration(
-                          labelText: 'SpÃ©cialitÃ© / MatiÃ¨re',
-                          hintText: 'Ex. : MathÃ©matiques',
+                          labelText: 'Spécialité / Matière',
+                          hintText: 'Ex. : Mathématiques',
                           border: OutlineInputBorder(),
                         ),
                         validator: (v) => (v == null || v.trim().isEmpty)
@@ -2231,10 +3278,13 @@ class _EnseignantTabState extends State<EnseignantTab> {
                           border: OutlineInputBorder(),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'Actif', child: Text('Actif')),
                           DropdownMenuItem(
-                            value: 'En congÃ©',
-                            child: Text('En congÃ©'),
+                            value: 'Actif',
+                            child: Text('Actif'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'En congé',
+                            child: Text('En congé'),
                           ),
                         ],
                         onChanged: (val) {
@@ -2323,7 +3373,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('${enseignant.nomComplet} retirÃ© de la liste.'),
+            content: Text('${enseignant.nomComplet} retiré de la liste.'),
           ),
         );
     }
@@ -2353,12 +3403,12 @@ class _EnseignantTabState extends State<EnseignantTab> {
                   Text(
                     'Gestion des Enseignants',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$total enregistrÃ©s â€¢ $actifs actifs â€¢ ${filtered.length} affichÃ©s',
+                    '$total enregistrés â€¢ $actifs actifs â€¢ ${filtered.length} affichés',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],
@@ -2374,8 +3424,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
           TextField(
             controller: _searchController,
             decoration: InputDecoration(
-              hintText:
-                  'Rechercher par nom, email, matricule ou spÃ©cialitÃ©...',
+              hintText: 'Rechercher par nom, email, matricule ou spécialité...',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchQuery.isEmpty
                   ? null
@@ -2408,8 +3457,8 @@ class _EnseignantTabState extends State<EnseignantTab> {
                         const SizedBox(height: 10),
                         Text(
                           _enseignants.isEmpty
-                              ? 'Aucun enseignant enregistrÃ©.'
-                              : 'Aucun enseignant trouvÃ© pour Â« $_searchQuery Â».',
+                              ? 'Aucun enseignant enregistré.'
+                              : 'Aucun enseignant trouvé pour Â« $_searchQuery Â».',
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -2443,7 +3492,9 @@ class _EnseignantTabState extends State<EnseignantTab> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            subtitle: Text('${ens.specialite} â€¢ ${ens.email}'),
+                            subtitle: Text(
+                              '${ens.specialite} â€¢ ${ens.email}',
+                            ),
                             trailing: Wrap(
                               spacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
