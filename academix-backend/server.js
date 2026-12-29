@@ -139,7 +139,7 @@ app.get('/api/courses', async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT c.id, c.code, c.title, c.promotion, c.credits, c.cc_weight, c.exam_weight,
-              c.teacher_id, COALESCE(t.full_name, c.teacher_name) AS teacher_name
+              c.teacher_id, t.full_name AS teacher_name
        FROM courses c
        LEFT JOIN teachers t ON c.teacher_id = t.id
        ORDER BY c.id DESC`
@@ -569,7 +569,7 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const [rows] = await pool.query(
-      'SELECT id, name, email, password_hash, role, student_id, created_at FROM users WHERE LOWER(email) = ? LIMIT 1',
+      'SELECT u.id, u.name, u.email, u.password_hash, u.role, s.id AS student_id, u.created_at FROM users u LEFT JOIN students s ON s.user_id = u.id WHERE LOWER(u.email) = ? LIMIT 1',
       [email]
     );
 
