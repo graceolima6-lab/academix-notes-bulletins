@@ -66,7 +66,7 @@ class _AcademixAppState extends State<AcademixApp> {
       navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3F51B5)),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
         inputDecorationTheme:
             const InputDecorationTheme(border: OutlineInputBorder()),
       ),

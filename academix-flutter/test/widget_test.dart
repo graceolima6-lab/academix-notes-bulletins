@@ -70,7 +70,7 @@ class _FakeServer {
     final path = request.url.path;
     if (path == '/api/auth/login') {
       if (jsonDecode(request.body)['password'] != 'bon') {
-        return (401, {'error': 'Email ou mot de passe incorrect'});
+        return (401, {'error': 'Identifiant ou mot de passe incorrect'});
       }
       return (200, {
         'token': 'jeton',
@@ -95,6 +95,10 @@ class _FakeServer {
       '/api/courses' => [_course],
       '/api/teachers' => [
           {'id': 1, 'full_name': 'Dr. Marc Kazadi', 'specialty': 'Génie Logiciel', 'phone': null},
+        ],
+      '/api/users' => [
+          {'id': 1, 'name': 'Admin', 'email': 'admin@t.cd', 'role': 'admin', 'student_id': null, 'teacher_id': null},
+          {'id': 3, 'name': 'Claire', 'email': 'claire@t.cd', 'role': 'student', 'student_id': 1, 'teacher_id': null},
         ],
       '/api/courses/1/grades' => {
           'course': _course,
@@ -141,13 +145,13 @@ Future<void> _goTo(WidgetTester tester, String section) async {
 void main() {
   testWidgets('un mauvais mot de passe affiche l\'erreur de l\'API', (tester) async {
     await _open(tester, 'admin', password: 'faux');
-    expect(find.text('Email ou mot de passe incorrect'), findsOneWidget);
+    expect(find.text('Identifiant ou mot de passe incorrect'), findsOneWidget);
   });
 
   const menus = {
-    'admin': ['Tableau de bord', 'Étudiants', 'Cours', 'Enseignants', 'Saisie des notes', 'Bulletins'],
+    'admin': ['Tableau de bord', 'Étudiants', 'Cours', 'Enseignants', 'Saisie des notes', 'Bulletins', 'Utilisateurs'],
     'teacher': ['Tableau de bord', 'Saisie des notes', 'Étudiants', 'Cours'],
-    'student': ['Mon bulletin', 'Cours'],
+    'student': ['Mon bulletin', 'Cours', 'Simulateur'],
   };
   for (final MapEntry(key: role, value: sections) in menus.entries) {
     testWidgets('$role : menu correct et tous les écrans s\'ouvrent', (tester) async {
@@ -215,6 +219,74 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
     await tester.pumpAndSettle();
     expect(server.requests.where((r) => r.method == 'DELETE'), hasLength(1));
+  });
+
+  testWidgets('créer un compte étudiant relié à une fiche libre', (tester) async {
+    final server = await _open(tester, 'admin');
+    await _goTo(tester, 'Utilisateurs');
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nom *'), 'David');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email *'), 'd@t.cd');
+    final password = find.widgetWithText(TextFormField, 'Mot de passe *');
+    await tester.enterText(password, 'court');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.text('8 caractères minimum'), findsOneWidget);
+    await tester.enterText(password, 'assez-long');
+
+    await tester.ensureVisible(find.text('Aucune'));
+    await tester.tap(find.text('Aucune'));
+    await tester.pumpAndSettle();
+    // La fiche de Claire est déjà liée à son compte.
+    expect(find.text('Claire Mukendi (ETU-1)'), findsNothing);
+    await tester.tap(find.text('David Kabamba (ETU-2)').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+
+    final post = server.requests.singleWhere((r) => r.method == 'POST' && r.url.path == '/api/users');
+    expect(jsonDecode(post.body), {
+      'name': 'David', 'email': 'd@t.cd', 'role': 'student',
+      'password': 'assez-long', 'student_id': 2,
+    });
+  });
+
+  testWidgets('modifier un compte garde le mot de passe et la fiche', (tester) async {
+    final server = await _open(tester, 'admin');
+    await _goTo(tester, 'Utilisateurs');
+    await tester.tap(find.byTooltip('Actions').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final put = server.requests.singleWhere((r) => r.method == 'PUT');
+    expect(put.url.path, '/api/users/3');
+    expect(jsonDecode(put.body), isNot(contains('password')));
+    expect(jsonDecode(put.body), containsPair('student_id', 1));
+  });
+
+  testWidgets('le simulateur applique la pondération du cours', (tester) async {
+    await _open(tester, 'student');
+    await _goTo(tester, 'Simulateur');
+    await tester.enterText(find.widgetWithText(TextField, 'Note CC / 20'), '15');
+    await tester.enterText(find.widgetWithText(TextField, 'Note Examen / 20'), '12,5');
+    await tester.pump();
+    expect(find.text('13.50 / 20'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Note CC / 20'), '21');
+    await tester.pump();
+    expect(find.text('Note entre 0 et 20'), findsOneWidget);
+  });
+
+  testWidgets('la connexion s\'affiche aussi sur grand écran', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(AcademixApp(api: _FakeServer('admin').api));
+    await tester.pumpAndSettle();
+    expect(find.text('Statistiques'), findsOneWidget);
+    expect(find.text('Se connecter'), findsOneWidget);
   });
 
   testWidgets('saisie d\'une note : bornes, virgule et envoi', (tester) async {

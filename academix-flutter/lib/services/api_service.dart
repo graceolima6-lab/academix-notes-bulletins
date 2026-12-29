@@ -57,6 +57,7 @@ class ApiService {
     await storage.write(_urlKey, url);
   }
 
+  /// [email] peut aussi contenir le matricule d'un étudiant.
   Future<AppUser> login(String email, String password) async {
     final data = await _send(
       'POST',
@@ -78,14 +79,17 @@ class ApiService {
   Future<List<Student>> students() => _list('/students', Student.fromJson);
   Future<List<Teacher>> teachers() => _list('/teachers', Teacher.fromJson);
   Future<List<Course>> courses() => _list('/courses', Course.fromJson);
+  Future<List<Account>> accounts() => _list('/users', Account.fromJson);
 
   Future<void> saveStudent(Json data, {int? id}) => _save('/students', data, id);
   Future<void> saveTeacher(Json data, {int? id}) => _save('/teachers', data, id);
   Future<void> saveCourse(Json data, {int? id}) => _save('/courses', data, id);
+  Future<void> saveAccount(Json data, {int? id}) => _save('/users', data, id);
 
   Future<void> deleteStudent(int id) => _send('DELETE', '/students/$id');
   Future<void> deleteTeacher(int id) => _send('DELETE', '/teachers/$id');
   Future<void> deleteCourse(int id) => _send('DELETE', '/courses/$id');
+  Future<void> deleteAccount(int id) => _send('DELETE', '/users/$id');
   Future<void> deleteGrade(int id) => _send('DELETE', '/grades/$id');
 
   Future<List<GradeEntry>> courseGrades(int courseId) async {

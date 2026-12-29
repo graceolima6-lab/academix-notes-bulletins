@@ -5,9 +5,11 @@ import '../services/api_service.dart';
 import 'bulletin_view.dart';
 import 'courses_view.dart';
 import 'grades_view.dart';
+import 'simulator_view.dart';
 import 'stats_dashboard_view.dart';
 import 'students_view.dart';
 import 'teachers_view.dart';
+import 'users_view.dart';
 
 class _Section {
   const _Section(this.label, this.icon, this.build);
@@ -73,10 +75,29 @@ class _HomePageState extends State<HomePage> {
       () => BulletinView(api: api, user: user),
     );
 
+    final users = _Section(
+      'Utilisateurs',
+      Icons.manage_accounts_outlined,
+      () => UsersView(api: api),
+    );
+    final simulator = _Section(
+      'Simulateur',
+      Icons.calculate_outlined,
+      () => SimulatorView(api: api),
+    );
+
     return switch (user.role) {
-      UserRole.admin => [dashboard, students, courses, teachers, grades, bulletins],
+      UserRole.admin => [
+          dashboard,
+          students,
+          courses,
+          teachers,
+          grades,
+          bulletins,
+          users,
+        ],
       UserRole.teacher => [dashboard, grades, students, courses],
-      UserRole.student => [bulletins, courses],
+      UserRole.student => [bulletins, courses, simulator],
     };
   }
 
@@ -102,7 +123,7 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 8),
                 Text(user.name),
                 Text(
-                  user.role.label,
+                  '${user.role.label} · ${user.email}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

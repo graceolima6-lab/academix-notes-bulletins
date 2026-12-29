@@ -35,6 +35,34 @@ class AppUser {
       );
 }
 
+/// Compte de connexion, tel que l'administrateur le gère.
+class Account {
+  const Account({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.role,
+    this.studentId,
+    this.teacherId,
+  });
+
+  final int id;
+  final String name;
+  final String email;
+  final UserRole role;
+  final int? studentId;
+  final int? teacherId;
+
+  factory Account.fromJson(Json json) => Account(
+        id: json['id'] as int,
+        name: json['name'] as String,
+        email: json['email'] as String,
+        role: UserRole.values.byName(json['role'] as String),
+        studentId: json['student_id'] as int?,
+        teacherId: json['teacher_id'] as int?,
+      );
+}
+
 class Student {
   const Student({
     required this.id,

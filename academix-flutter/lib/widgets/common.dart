@@ -215,6 +215,7 @@ class AppTextField extends StatelessWidget {
     this.required = true,
     this.maxLength,
     this.keyboardType,
+    this.obscure = false,
     this.validator,
   });
 
@@ -224,6 +225,7 @@ class AppTextField extends StatelessWidget {
   final bool required;
   final int? maxLength;
   final TextInputType? keyboardType;
+  final bool obscure;
   final String? Function(String value)? validator;
 
   @override
@@ -231,6 +233,7 @@ class AppTextField extends StatelessWidget {
         controller: controller,
         maxLength: maxLength,
         keyboardType: keyboardType,
+        obscureText: obscure,
         textInputAction: TextInputAction.next,
         decoration: InputDecoration(
           labelText: required ? '$label *' : label,
