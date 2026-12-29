@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Nécessaire pour appeler l'API, y compris en version release. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="academix_flutter"
+        android:label="AcadémiX"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
