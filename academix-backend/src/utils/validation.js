@@ -20,6 +20,15 @@ function email(value, { required = false } = {}) {
   return clean;
 }
 
+// 72 octets : au-delà, bcrypt ignore la fin du mot de passe.
+function password(value, { required = true } = {}) {
+  if (!required && (value === undefined || value === null || value === '')) return null;
+  if (typeof value !== 'string' || value.length < 8 || Buffer.byteLength(value) > 72) {
+    throw new HttpError(400, 'Mot de passe : entre 8 et 72 caractères');
+  }
+  return value;
+}
+
 function number(value, label, min, max) {
   // Number(null) et Number('') valent 0 : il faut donc refuser explicitement les valeurs vides.
   const isNumeric = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
@@ -38,4 +47,4 @@ function integer(value, label, min, max) {
 
 const id = (value, label = 'Identifiant') => integer(value, label, 1, 2147483647);
 
-module.exports = { text, email, number, integer, id };
+module.exports = { text, email, password, number, integer, id };

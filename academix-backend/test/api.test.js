@@ -73,7 +73,7 @@ test.after(async () => {
 });
 
 test('sans jeton valide, tout est refusé', async () => {
-  for (const url of ['/students', '/courses', '/teachers', '/stats', '/bulletins/1', '/courses/1/grades']) {
+  for (const url of ['/users', '/students', '/courses', '/teachers', '/stats', '/bulletins/1', '/courses/1/grades']) {
     assert.equal((await call(null, 'GET', url)).status, 401, url);
   }
   tokens.faux = `${tokens.admin}x`;
@@ -89,6 +89,11 @@ test('chaque rôle est limité à ses droits', async () => {
     ['teacher', 'POST', '/students', student],
     ['teacher', 'DELETE', '/students/1'],
     ['teacher', 'GET', '/teachers'],
+    ['teacher', 'GET', '/users'],
+    ['student', 'GET', '/users'],
+    ['student', 'PUT', '/users/3', { name: 'X', email: 'x@x.cd', role: 'admin' }],
+    ['teacher', 'POST', '/users', { name: 'X', email: 'x@x.cd', role: 'admin', password: TEST_PASSWORD }],
+    ['teacher', 'DELETE', '/users/3'],
     ['teacher', 'DELETE', '/courses/1'],
     ['teacher', 'GET', '/bulletins/1'],
     ['teacher', 'GET', '/courses/3/grades'],
@@ -128,6 +133,56 @@ test('étudiants : cycle complet, recherche et lien du compte conservé', async 
 
   const claire = { matricule: 'ETU-2026-001', full_name: 'Claire Mukendi', promotion: 'L3 Informatique' };
   assert.equal((await call('admin', 'PUT', '/students/1', claire)).body.user_id, 3);
+});
+
+test('connexion par matricule, seulement pour un étudiant qui a un compte', async () => {
+  const login = (email) => call(null, 'POST', '/auth/login', { email, password: TEST_PASSWORD });
+  assert.equal((await login(' etu-2026-001 ')).body.user.email, emails.student);
+  assert.equal((await login('ETU-2026-002')).status, 401);
+});
+
+test('utilisateurs : cycle complet, mot de passe haché et fiche liée', async () => {
+  const data = { name: 'David', email: 'David@Ex.cd', role: 'student', password: 'premier-mdp', student_id: 2 };
+  const login = (email, password) => call(null, 'POST', '/auth/login', { email, password });
+
+  const created = await call('admin', 'POST', '/users', data);
+  assert.equal(created.status, 201);
+  assert.equal(created.body.email, 'david@ex.cd');
+  assert.equal(created.body.student_id, 2);
+  assert.equal((await login('ETU-2026-002', 'premier-mdp')).body.user.student_id, 2);
+
+  const rows = (await call('admin', 'GET', '/users')).body;
+  const [hashes] = await require('../src/db').query('SELECT password_hash FROM users WHERE id = ?', [
+    created.body.id,
+  ]);
+  assert.match(hashes[0].password_hash, /^\$2[aby]\$/);
+  assert.ok(rows.length === 4 && rows.every((row) => row.password_hash === undefined));
+
+  // Email déjà pris, puis fiche déjà liée : rien ne doit rester en base.
+  assert.equal((await call('admin', 'POST', '/users', data)).status, 409);
+  assert.equal((await call('admin', 'POST', '/users', { ...data, email: 'autre@ex.cd' })).status, 409);
+  assert.equal((await call('admin', 'GET', '/users')).body.length, 4);
+
+  const url = `/users/${created.body.id}`;
+  const { password, ...withoutPassword } = data;
+  assert.equal((await call('admin', 'PUT', url, { ...withoutPassword, name: 'David K' })).body.name, 'David K');
+  assert.equal((await login(data.email, password)).status, 200);
+  await call('admin', 'PUT', url, { ...data, password: 'second-mdp' });
+  assert.equal((await login(data.email, password)).status, 401);
+  assert.equal((await login(data.email, 'second-mdp')).status, 200);
+
+  assert.equal((await call('admin', 'DELETE', url)).status, 200);
+  assert.equal((await call('admin', 'GET', '/students/2')).body.user_id, null);
+});
+
+test('utilisateurs : saisies refusées et administrateur protégé', async () => {
+  const valid = { name: 'A', email: 'a@ex.cd', role: 'teacher', password: TEST_PASSWORD };
+  for (const change of [{ role: 'root' }, { role: 'constructor' }, { password: 'court' }, { password: null }, { email: 'non' }, { name: '' }]) {
+    assert.equal((await call('admin', 'POST', '/users', { ...valid, ...change })).status, 400, JSON.stringify(change));
+  }
+  assert.equal((await call('admin', 'DELETE', '/users/1')).status, 400);
+  assert.equal((await call('admin', 'PUT', '/users/1', { ...valid, email: emails.admin })).status, 400);
+  assert.equal((await call('admin', 'DELETE', '/users/999')).status, 404);
 });
 
 test('enseignants et cours : cycle complet', async () => {

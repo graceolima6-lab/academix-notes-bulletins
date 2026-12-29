@@ -19,21 +19,28 @@ const loginLimiter = rateLimit({
   message: { error: 'Trop de tentatives. Réessayez dans quelques minutes.' },
 });
 
-// Comparée quand l'email est inconnu, pour que la durée de réponse ne révèle pas les comptes existants.
+// Comparée quand l'identifiant est inconnu, pour que la durée de réponse ne révèle pas les comptes existants.
 const DUMMY_HASH = bcrypt.hashSync('compte-inexistant', 10);
+
+// L'identifiant est un email ou, pour un étudiant qui a un compte, son matricule.
+async function findAccount(identifier) {
+  const sql = identifier.includes('@')
+    ? 'SELECT id, password_hash FROM users WHERE LOWER(email) = LOWER(?)'
+    : `SELECT u.id, u.password_hash FROM users u
+       JOIN students s ON s.user_id = u.id WHERE s.matricule = ?`;
+  const [rows] = await pool.query(sql, [identifier]);
+  return rows[0];
+}
 
 router.post('/login', loginLimiter, async (req, res) => {
   const { email, password } = req.body || {};
   if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
-    throw new HttpError(400, 'Email et mot de passe requis');
+    throw new HttpError(400, 'Identifiant et mot de passe requis');
   }
 
-  const [rows] = await pool.query('SELECT id, password_hash FROM users WHERE LOWER(email) = ?', [
-    email.trim().toLowerCase(),
-  ]);
-  const account = rows[0];
+  const account = await findAccount(email.trim());
   const valid = await bcrypt.compare(password, account ? account.password_hash : DUMMY_HASH);
-  if (!account || !valid) throw new HttpError(401, 'Email ou mot de passe incorrect');
+  if (!account || !valid) throw new HttpError(401, 'Identifiant ou mot de passe incorrect');
 
   const token = jwt.sign({}, jwtSecret, { subject: String(account.id), expiresIn: jwtExpiresIn });
   res.json({ token, user: await loadUser(account.id) });

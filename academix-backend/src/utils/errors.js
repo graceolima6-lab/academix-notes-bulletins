@@ -23,7 +23,7 @@ function errorHandler(err, req, res, next) {
     return res.status(413).json({ error: 'Requête trop volumineuse' });
   }
   if (err.code === 'ER_DUP_ENTRY') {
-    return res.status(409).json({ error: 'Cette valeur existe déjà (matricule ou code déjà utilisé)' });
+    return res.status(409).json({ error: 'Cette valeur existe déjà (matricule, code ou email déjà utilisé)' });
   }
   if (err.code === 'ER_NO_REFERENCED_ROW_2') {
     return res.status(400).json({ error: 'Un élément lié est introuvable' });
