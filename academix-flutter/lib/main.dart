@@ -17,7 +17,7 @@ class AcademixApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'AcadÃ©miX',
+      title: 'AcadémiX',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3F51B5)),
@@ -129,7 +129,7 @@ class _LoginPageState extends State<LoginPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'AcadÃ©miX - Connexion',
+                    'AcadémiX - Connexion',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                     textAlign: TextAlign.center,
                   ),
@@ -342,7 +342,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
       if (studentsRes.statusCode != 200) {
         throw Exception(
-          _extractApiError(studentsRes, 'Erreur chargement Ã©tudiants'),
+          _extractApiError(studentsRes, 'Erreur chargement étudiants'),
         );
       }
 
@@ -404,7 +404,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     final matricule = '${student['matricule'] ?? ''}';
     final promotion = '${student['promotion'] ?? ''}';
     final emailRaw = student['email']?.toString().trim() ?? '';
-    final emailDisplay = emailRaw.isEmpty ? 'Non renseignÃ©' : emailRaw;
+    final emailDisplay = emailRaw.isEmpty ? 'Non renseigné' : emailRaw;
     final userId = student['user_id'];
 
     showDialog<void>(
@@ -415,7 +415,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const Icon(Icons.person, color: Colors.blue),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(fullName.isEmpty ? 'DÃ©tails Ã©tudiant' : fullName),
+              child: Text(fullName.isEmpty ? 'Détails étudiant' : fullName),
             ),
           ],
         ),
@@ -431,7 +431,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const SizedBox(height: 8),
             Text('Email : $emailDisplay'),
             const SizedBox(height: 8),
-            Text('User ID : ${userId ?? 'Non liÃ©'}'),
+            Text('User ID : ${userId ?? 'Non lié'}'),
           ],
         ),
                 actions: [
@@ -475,7 +475,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       barrierDismissible: !isSubmitting,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) => AlertDialog(
-          title: Text(isEdit ? 'Modifier lâ€™Ã©tudiant' : 'Ajouter un Ã©tudiant'),
+          title: Text(isEdit ? 'Modifier l’étudiant' : 'Ajouter un étudiant'),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -514,7 +514,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Promotion *',
-                      hintText: 'Ex: L3 GÃ©nie Logiciel',
+                      hintText: 'Ex: L3 Génie Logiciel',
                       border: OutlineInputBorder(),
                     ),
                     validator: (val) => (val == null || val.trim().isEmpty)
@@ -592,8 +592,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                             _extractApiError(
                               res,
                               isEdit
-                                  ? 'Ã‰chec de la modification'
-                                  : 'Ã‰chec de lâ€™ajout',
+                                  ? 'Échec de la modification'
+                                  : 'Échec de l’ajout',
                             ),
                           );
                         }
@@ -604,8 +604,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                         if (!mounted) return;
                         _showSnack(
                           isEdit
-                              ? 'Ã‰tudiant modifiÃ© avec succÃ¨s'
-                              : 'Ã‰tudiant ajoutÃ© avec succÃ¨s',
+                              ? 'Étudiant modifié avec succès'
+                              : 'Étudiant ajouté avec succès',
                         );
                       } catch (e) {
                         if (!mounted || !dialogCtx.mounted) return;
@@ -629,7 +629,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
   void _confirmDeleteStudent(StudentMap student) {
     final id = _toInt(student['id']);
-    final fullName = '${student['full_name'] ?? 'cet Ã©tudiant'}';
+    final fullName = '${student['full_name'] ?? 'cet étudiant'}';
     final matricule = '${student['matricule'] ?? ''}';
     bool isDeleting = false;
 
@@ -640,7 +640,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
         builder: (dialogCtx, setDialogState) => AlertDialog(
           title: const Text('Confirmer la suppression'),
           content: Text(
-            'Voulez-vous vraiment supprimer $fullName ($matricule) de la base de donnÃ©es ?',
+            'Voulez-vous vraiment supprimer $fullName ($matricule) de la base de données ?',
           ),
           actions: [
             TextButton(
@@ -659,13 +659,13 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                         );
                         if (res.statusCode != 200) {
                           throw Exception(
-                            _extractApiError(res, 'Ã‰chec de la suppression'),
+                            _extractApiError(res, 'Échec de la suppression'),
                           );
                         }
                         if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                         await _fetchAllData();
                         if (!mounted) return;
-                        _showSnack('Ã‰tudiant supprimÃ© avec succÃ¨s');
+                        _showSnack('Étudiant supprimé avec succès');
                       } catch (e) {
                         if (!mounted || !dialogCtx.mounted) return;
                         setDialogState(() => isDeleting = false);
@@ -702,7 +702,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _fetchAllData,
-              child: const Text('RÃ©essayer'),
+              child: const Text('Réessayer'),
             ),
           ],
         ),
@@ -733,7 +733,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   controller: _studentSearchCtrl,
                   decoration: InputDecoration(
                     labelText:
-                        'Rechercher un Ã©tudiant (matricule, nom, promotion)',
+                        'Rechercher un étudiant (matricule, nom, promotion)',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: query.isEmpty
                         ? null
@@ -764,8 +764,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                 ? Center(
                     child: Text(
                       query.isEmpty
-                          ? 'Aucun Ã©tudiant enregistrÃ©.'
-                          : 'Aucun Ã©tudiant trouvÃ© pour Â« ${_studentSearchCtrl.text.trim()} Â».',
+                          ? 'Aucun étudiant enregistré.'
+                          : 'Aucun étudiant trouvé pour « ${_studentSearchCtrl.text.trim()} ».',
                     ),
                   )
                 : ListView.separated(
@@ -793,7 +793,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                             spacing: 4,
                             children: [
                               IconButton(
-                                tooltip: 'DÃ©tails',
+                                tooltip: 'Détails',
                                 icon: const Icon(Icons.visibility),
                                 onPressed: () => _showStudentDetailsDialog(s),
                               ),
@@ -822,11 +822,11 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
   void _showCourseDetailsDialog(StudentMap course) {
     final title = '${course['title'] ?? course['name'] ?? 'Cours'}';
-    final code = '${course['code'] ?? 'Non renseignÃ©'}';
+    final code = '${course['code'] ?? 'Non renseigné'}';
     final promo =
-        '${course['promotion'] ?? course['promo'] ?? 'Non renseignÃ©e'}';
+        '${course['promotion'] ?? course['promo'] ?? 'Non renseignée'}';
     final teacher =
-        '${course['teacher_name'] ?? course['teacher'] ?? 'Non assignÃ©'}';
+        '${course['teacher_name'] ?? course['teacher'] ?? 'Non assigné'}';
 
     showDialog<void>(
       context: context,
@@ -915,12 +915,12 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     controller: titleCtrl,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                      labelText: 'IntitulÃ© du cours *',
-                      hintText: 'Ex: DÃ©veloppement Mobile',
+                      labelText: 'Intitulé du cours *',
+                      hintText: 'Ex: Développement Mobile',
                       border: OutlineInputBorder(),
                     ),
                     validator: (val) => (val == null || val.trim().isEmpty)
-                        ? 'IntitulÃ© requis'
+                        ? 'Intitulé requis'
                         : null,
                   ),
                   const SizedBox(height: 12),
@@ -929,7 +929,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Promotion *',
-                      hintText: 'Ex: L3 GÃ©nie Logiciel',
+                      hintText: 'Ex: L3 Génie Logiciel',
                       border: OutlineInputBorder(),
                     ),
                     validator: (val) => (val == null || val.trim().isEmpty)
@@ -991,7 +991,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('Confirmer la suppression'),
-          content: Text('Voulez-vous vraiment supprimer Â« $title Â» ?'),
+          content: Text('Voulez-vous vraiment supprimer « $title » ?'),
           actions: [
             TextButton(
               onPressed: isDeleting ? null : () => Navigator.pop(ctx),
@@ -1009,12 +1009,12 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                         );
                         if (res.statusCode != 200) {
                           throw Exception(
-                            _extractApiError(res, 'Ã‰chec de la suppression'),
+                            _extractApiError(res, 'Échec de la suppression'),
                           );
                         }
                         if (ctx.mounted) Navigator.pop(ctx);
                         await _fetchAllData();
-                        _showSnack('Cours supprimÃ© avec succÃ¨s');
+                        _showSnack('Cours supprimé avec succès');
                       } catch (e) {
                         setDialogState(() => isDeleting = false);
                         _showSnack('$e', isError: true);
@@ -1061,7 +1061,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                 child: TextField(
                   controller: _courseSearchCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Rechercher un cours (code, intitulÃ©, enseignant)',
+                    labelText: 'Rechercher un cours (code, intitulé, enseignant)',
                     prefixIcon: Icon(Icons.search),
                     border: OutlineInputBorder(),
                   ),
@@ -1079,14 +1079,14 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           const SizedBox(height: 16),
           Expanded(
             child: filtered.isEmpty
-                ? const Center(child: Text('Aucun cours trouvÃ©.'))
+                ? const Center(child: Text('Aucun cours trouvé.'))
                 : ListView.separated(
                     itemCount: filtered.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final c = filtered[index];
                       final teacher =
-                          '${c['teacher_name'] ?? c['teacher'] ?? 'Non assignÃ©'}';
+                          '${c['teacher_name'] ?? c['teacher'] ?? 'Non assigné'}';
                       return Card(
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -1106,7 +1106,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                             spacing: 4,
                             children: [
                               IconButton(
-                                tooltip: 'DÃ©tails',
+                                tooltip: 'Détails',
                                 icon: const Icon(Icons.visibility),
                                 onPressed: () => _showCourseDetailsDialog(c),
                               ),
@@ -1209,12 +1209,12 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       );
 
       if (res.statusCode != 200 && res.statusCode != 201) {
-        throw Exception(_extractApiError(res, 'Ã‰chec de lâ€™enregistrement'));
+        throw Exception(_extractApiError(res, 'Échec de l’enregistrement'));
       }
 
       await _fetchAllData();
       _resetGradeControllersForStudent(studentId);
-      _showSnack('Note enregistrÃ©e pour ${_formatCourseLabel(course)}.');
+      _showSnack('Note enregistrée pour ${_formatCourseLabel(course)}.');
     } catch (e) {
       _showSnack('$e', isError: true);
     }
@@ -1229,7 +1229,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
 
     if (students.isEmpty || courses.isEmpty) {
       return const Center(
-        child: Text('Ajoutez dâ€™abord des Ã©tudiants et des cours.'),
+        child: Text('Ajoutez d’abord des étudiants et des cours.'),
       );
     }
 
@@ -1247,7 +1247,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           DropdownButtonFormField<int>(
             initialValue: studentId,
             decoration: const InputDecoration(
-              labelText: 'SÃ©lectionner un Ã©tudiant',
+              labelText: 'Sélectionner un étudiant',
               border: OutlineInputBorder(),
             ),
             items: students.map((s) {
@@ -1308,7 +1308,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                               ),
                               if (previewAvg != null)
                                 Text(
-                                  'Moyenne aperÃ§u : ${previewAvg.toStringAsFixed(2)} / 20',
+                                  'Moyenne aperçu : ${previewAvg.toStringAsFixed(2)} / 20',
                                 ),
                             ],
                           ),
@@ -1412,7 +1412,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
               const SizedBox(width: 16),
               Expanded(
                 child: _buildKpiCard(
-                  title: 'Taux de rÃ©ussite',
+                  title: 'Taux de réussite',
                   value: '${_tauxReussite.toStringAsFixed(1)} %',
                   icon: Icons.check_circle_outline,
                   color: _tauxReussite >= 50 ? Colors.green : Colors.orange,
@@ -1422,7 +1422,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           ),
           const SizedBox(height: 24),
           const Text(
-            'Top 5 des Ã©tudiants',
+            'Top 5 des étudiants',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
@@ -1432,7 +1432,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             child: _top5Students.isEmpty
                 ? const Padding(
                     padding: EdgeInsets.all(20),
-                    child: Text('Aucune note enregistrÃ©e pour le moment.'),
+                    child: Text('Aucune note enregistrée pour le moment.'),
                   )
                 : ListView.separated(
                     shrinkWrap: true,
@@ -1542,7 +1542,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
     }
     final students = _sortedStudents();
     if (students.isEmpty) {
-      return const Center(child: Text('Aucun Ã©tudiant disponible.'));
+      return const Center(child: Text('Aucun étudiant disponible.'));
     }
 
     final validStudentIds = students.map((s) => _toInt(s['id'])).toSet();
@@ -1596,7 +1596,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           DropdownButtonFormField<int>(
             initialValue: studentId,
             decoration: const InputDecoration(
-              labelText: 'Bulletin de lâ€™Ã©tudiant',
+              labelText: 'Bulletin de l’étudiant',
               border: OutlineInputBorder(),
             ),
             items: students.map((s) {
@@ -1651,7 +1651,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Moyenne gÃ©nÃ©rale : ${generalAvg.toStringAsFixed(2)} / 20',
+            'Moyenne générale : ${generalAvg.toStringAsFixed(2)} / 20',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
@@ -1687,19 +1687,21 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
         ],
       ),
     );
- final List<Enseignant> _teachers = [
+  }
+
+  final List<Enseignant> _teachers = [
     Enseignant(
       id: 'ENS-01',
       nomComplet: 'Dr. Jean Mukendi',
       email: 'j.mukendi@academix.edu',
-      specialite: 'MathÃ©matiques & AlgÃ¨bre',
+      specialite: 'Mathématiques & Algèbre',
       statut: 'Actif',
     ),
     Enseignant(
       id: 'ENS-02',
       nomComplet: 'Prof. Claire Kabongo',
       email: 'c.kabongo@academix.edu',
-      specialite: 'Informatique & Bases de donnÃ©es',
+      specialite: 'Informatique & Bases de données',
       statut: 'Actif',
     ),
   ];
@@ -1723,7 +1725,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
             const SizedBox(height: 6),
             Text('Email : ${teacher.email}'),
             const SizedBox(height: 6),
-            Text('SpÃ©cialitÃ© : ${teacher.specialite}'),
+            Text('Spécialité : ${teacher.specialite}'),
             const SizedBox(height: 6),
             Text('Statut : ${teacher.statut}'),
           ],
@@ -1784,11 +1786,11 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   TextFormField(
                     controller: specCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'SpÃ©cialitÃ©',
+                      labelText: 'Spécialité',
                       border: OutlineInputBorder(),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'SpÃ©cialitÃ© obligatoire'
+                        ? 'Spécialité obligatoire'
                         : null,
                   ),
                   const SizedBox(height: 10),
@@ -1855,7 +1857,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Supprimer l\'enseignant'),
         content: Text(
-          'Voulez-vous vraiment supprimer Â« ${teacher.nomComplet} Â» ?',
+          'Voulez-vous vraiment supprimer « ${teacher.nomComplet} » ?',
         ),
         actions: [
           TextButton(
@@ -1898,7 +1900,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                   controller: _teacherSearchCtrl,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'Rechercher par nom, spÃ©cialitÃ© ou email...',
+                    hintText: 'Rechercher par nom, spécialité ou email...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: query.isEmpty
                         ? null
@@ -1941,8 +1943,8 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
               ? Center(
                   child: Text(
                     query.isEmpty
-                        ? 'Aucun enseignant. Cliquez sur Â« Ajouter Â» pour commencer.'
-                        : 'Aucun enseignant trouvÃ© pour Â« ${_teacherSearchCtrl.text} Â».',
+                        ? 'Aucun enseignant. Cliquez sur « Ajouter » pour commencer.'
+                        : 'Aucun enseignant trouvé pour « ${_teacherSearchCtrl.text} ».',
                   ),
                 )
               : ListView.builder(
@@ -1967,7 +1969,7 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
-                          '${teacher.specialite} â€¢ ${teacher.statut}',
+                          '${teacher.specialite} • ${teacher.statut}',
                         ),
                         trailing: Wrap(
                           spacing: 4,
@@ -2026,7 +2028,6 @@ class _AcademixPortalPageState extends State<AcademixPortalPage> {
   }
 
 }
-}
 class Enseignant {
   final String id;
   final String nomComplet;
@@ -2078,22 +2079,22 @@ class _EnseignantTabState extends State<EnseignantTab> {
       id: 'ENS-01',
       nomComplet: 'Dr. Jean Mukendi',
       email: 'j.mukendi@academix.edu',
-      specialite: 'MathÃ©matiques & AlgÃ¨bre',
+      specialite: 'Mathématiques & Algèbre',
       statut: 'Actif',
     ),
     const Enseignant(
       id: 'ENS-02',
       nomComplet: 'Prof. Claire Kabongo',
       email: 'c.kabongo@academix.edu',
-      specialite: 'Informatique & Bases de donnÃ©es',
+      specialite: 'Informatique & Bases de données',
       statut: 'Actif',
     ),
     const Enseignant(
       id: 'ENS-03',
       nomComplet: 'M. Patrick Bahati',
       email: 'p.bahati@academix.edu',
-      specialite: 'Physique AppliquÃ©e',
-      statut: 'En congÃ©',
+      specialite: 'Physique Appliquée',
+      statut: 'En congé',
     ),
   ];
 
@@ -2137,7 +2138,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
-            Text('SpÃ©cialitÃ© : ${enseignant.specialite}'),
+            Text('Spécialité : ${enseignant.specialite}'),
             const SizedBox(height: 4),
             Text('Email : ${enseignant.email}'),
             const SizedBox(height: 4),
@@ -2215,8 +2216,8 @@ class _EnseignantTabState extends State<EnseignantTab> {
                         controller: specCtrl,
                         textInputAction: TextInputAction.done,
                         decoration: const InputDecoration(
-                          labelText: 'SpÃ©cialitÃ© / MatiÃ¨re',
-                          hintText: 'Ex. : MathÃ©matiques',
+                          labelText: 'Spécialité / Matière',
+                          hintText: 'Ex. : Mathématiques',
                           border: OutlineInputBorder(),
                         ),
                         validator: (v) => (v == null || v.trim().isEmpty)
@@ -2233,8 +2234,8 @@ class _EnseignantTabState extends State<EnseignantTab> {
                         items: const [
                           DropdownMenuItem(value: 'Actif', child: Text('Actif')),
                           DropdownMenuItem(
-                            value: 'En congÃ©',
-                            child: Text('En congÃ©'),
+                            value: 'En congé',
+                            child: Text('En congé'),
                           ),
                         ],
                         onChanged: (val) {
@@ -2298,7 +2299,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
       builder: (ctx) => AlertDialog(
         title: const Text('Supprimer l\'enseignant'),
         content: Text(
-          'Voulez-vous vraiment retirer Â« ${enseignant.nomComplet} Â» (${enseignant.id}) ?',
+          'Voulez-vous vraiment retirer « ${enseignant.nomComplet} » (${enseignant.id}) ?',
         ),
         actions: [
           TextButton(
@@ -2323,7 +2324,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('${enseignant.nomComplet} retirÃ© de la liste.'),
+            content: Text('${enseignant.nomComplet} retiré de la liste.'),
           ),
         );
     }
@@ -2358,7 +2359,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$total enregistrÃ©s â€¢ $actifs actifs â€¢ ${filtered.length} affichÃ©s',
+                    '$total enregistrés • $actifs actifs • ${filtered.length} affichés',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],
@@ -2375,7 +2376,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
             controller: _searchController,
             decoration: InputDecoration(
               hintText:
-                  'Rechercher par nom, email, matricule ou spÃ©cialitÃ©...',
+                  'Rechercher par nom, email, matricule ou spécialité...',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchQuery.isEmpty
                   ? null
@@ -2408,8 +2409,8 @@ class _EnseignantTabState extends State<EnseignantTab> {
                         const SizedBox(height: 10),
                         Text(
                           _enseignants.isEmpty
-                              ? 'Aucun enseignant enregistrÃ©.'
-                              : 'Aucun enseignant trouvÃ© pour Â« $_searchQuery Â».',
+                              ? 'Aucun enseignant enregistré.'
+                              : 'Aucun enseignant trouvé pour « $_searchQuery ».',
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -2443,7 +2444,7 @@ class _EnseignantTabState extends State<EnseignantTab> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            subtitle: Text('${ens.specialite} â€¢ ${ens.email}'),
+                            subtitle: Text('${ens.specialite} • ${ens.email}'),
                             trailing: Wrap(
                               spacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
