@@ -59,11 +59,11 @@ CREATE TABLE grades (
   FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 );
 
--- Données de test
+-- Données de test (comptes de démonstration, mots de passe hachés avec bcrypt : voir README)
 INSERT INTO users (name, email, password_hash, role) VALUES
-('Administrateur', 'admin@academix.edu', 'admin123', 'admin'),
-('Dr. Marc Kazadi', 'marc@academix.edu', 'prof123', 'teacher'),
-('Claire Mukendi', 'claire@academix.edu', 'etu123', 'student');
+('Administrateur', 'admin@academix.edu', '$2b$10$O9V0God1eovY7OnCI09TS.Oi7eGzSiEbTJc.LGlNFhT03kwuHKaYu', 'admin'),
+('Dr. Marc Kazadi', 'marc@academix.edu', '$2b$10$4tme1.4wBvZpE4W.bhnSdue24BdsP8X8PZCiZUEhAgPP5ylMwvSoK', 'teacher'),
+('Claire Mukendi', 'claire@academix.edu', '$2b$10$YtYH8fl6vsSXg72hWR0w2e8ta0FsAcDbbUFChEtH53hZ28ZxiRkZq', 'student');
 
 INSERT INTO teachers (user_id, full_name, specialty, phone) VALUES
 (2, 'Dr. Marc Kazadi', 'Génie Logiciel', '+243 990 000 001');
