@@ -16,6 +16,8 @@ Application mobile de gestion académique : étudiants, cours, enseignants, note
 | Enseignants | Gestion complète | — | — |
 | Notes | Tous les cours | Ses cours | — |
 | Bulletin et PDF | Tous | — | Le sien |
+| Simulateur de moyenne | — | — | Ses cours |
+| Utilisateurs (comptes) | Gestion complète | — | — |
 
 Ces droits sont vérifiés par l'API. L'application se contente d'adapter son menu.
 
@@ -45,7 +47,13 @@ npm start
 | Enseignant | `marc@academix.edu` | `prof123` |
 | Étudiant | `claire@academix.edu` | `etu123` |
 
-Ces mots de passe sont publics : changez-les avant tout usage réel.
+Ces mots de passe sont publics : changez-les avant tout usage réel, dans l'écran **Utilisateurs**.
+
+Un étudiant peut aussi se connecter avec son matricule.
+
+### Créer un compte
+
+Connecté en administrateur, créez d'abord la fiche de l'étudiant ou de l'enseignant, puis son compte dans **Utilisateurs** en choisissant cette fiche. Sans fiche liée, la personne se connecte mais ne voit aucune donnée.
 
 ## 2. Lancer l'application
 
