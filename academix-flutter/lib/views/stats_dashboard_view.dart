@@ -1,295 +1,142 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
-typedef _Row = Map<String, dynamic>;
+import '../models/models.dart';
+import '../services/api_service.dart';
+import '../widgets/common.dart';
 
+/// Tableau de bord : indicateurs, graphique et classement, filtrables par promotion.
 class StatsDashboardView extends StatefulWidget {
-  final String apiBaseUrl;
+  const StatsDashboardView({super.key, required this.api});
 
-  const StatsDashboardView({
-  super.key,
-  this.apiBaseUrl = 'http://localhost:3000',
-});
+  final ApiService api;
 
   @override
   State<StatsDashboardView> createState() => _StatsDashboardViewState();
 }
 
 class _StatsDashboardViewState extends State<StatsDashboardView> {
-  bool _isLoading = false;
-  String? _errorMessage;
-
-  String _selectedPromotion = 'Toutes les promotions';
-  List<String> _promotions = ['Toutes les promotions'];
-
-  double _moyenneClasse = 0.0;
-  double _tauxReussite = 0.0;
-  List<_Row> _top5 = [];
-  List<_Row> _chartItems = [];
+  String? _promotion;
+  Stats? _stats;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _fetchStats();
+    _load();
   }
 
-  Future<void> _fetchStats() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
+  Future<void> _load() async {
+    final promotion = _promotion;
     try {
-      final uri = Uri.parse('${widget.apiBaseUrl}/api/stats').replace(
-        queryParameters: _selectedPromotion == 'Toutes les promotions'
-            ? null
-            : {'promotion': _selectedPromotion},
-      );
-
-      final response = await http.get(uri);
-      if (response.statusCode != 200) {
-        throw Exception('Erreur serveur (${response.statusCode})');
-      }
-
-      final dynamic decoded = jsonDecode(response.body);
-      final Map<String, dynamic> data =
-    decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
-
-      final List<String> fetchedPromotions = ['Toutes les promotions'];
-      if (data['promotions'] is List) {
-        for (final item in data['promotions'] as List) {
-          final p = item.toString().trim();
-          if (p.isNotEmpty && !fetchedPromotions.contains(p)) {
-            fetchedPromotions.add(p);
-          }
-        }
-      }
-
-      final List<_Row> top5List = [];
-      if (data['top5'] is List) {
-        for (final item in data['top5'] as List) {
-          if (item is _Row) {
-            top5List.add(item);
-          }
-        }
-      }
-
-      final List<_Row> chartList = [];
-      if (data['chartItems'] is List) {
-        for (final item in data['chartItems'] as List) {
-          if (item is _Row) {
-            chartList.add(item);
-          }
-        }
-      }
-
-      if (!mounted) return;
+      final stats = await widget.api.stats(promotion: promotion);
+      // Ignore la réponse si le filtre a changé entre-temps.
+      if (!mounted || promotion != _promotion) return;
       setState(() {
-        _promotions = fetchedPromotions;
-        if (!_promotions.contains(_selectedPromotion)) {
-          _selectedPromotion = 'Toutes les promotions';
-        }
-        _moyenneClasse = (data['moyenneClasse'] as num?)?.toDouble() ?? 0.0;
-        _tauxReussite = (data['tauxReussite'] as num?)?.toDouble() ?? 0.0;
-        _top5 = top5List;
-        _chartItems = chartList;
+        _stats = stats;
+        _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = 'Impossible de charger les statistiques : $e';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted && promotion == _promotion) setState(() => _error = '$e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    if (_error != null) {
+      return CenteredMessage(_error!, icon: Icons.cloud_off, onRetry: _load);
+    }
+    final stats = _stats;
+    if (stats == null) return const Center(child: CircularProgressIndicator());
+
+    const blue = Color(0xFF2962FF);
+    const orange = Color(0xFFB45309);
+    final titleStyle = Theme.of(context).textTheme.titleMedium;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Tableau de bord Statistique',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+          FilterDropdown(
+            label: 'Promotion',
+            allLabel: 'Toutes les promotions',
+            value: _promotion,
+            options: stats.promotions,
+            onChanged: (value) {
+              setState(() => _promotion = value);
+              _load();
+            },
           ),
           const SizedBox(height: 16),
           Row(
             children: [
-              SizedBox(
-                width: 240,
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey<String>(
-                    '$_selectedPromotion-${_promotions.join('|')}',
-                  ),
-                  initialValue: _selectedPromotion,
-                  decoration: InputDecoration(
-                    labelText: 'Toutes les promotions',
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  items: _promotions
-                      .map(
-                        (promo) => DropdownMenuItem<String>(
-                          value: promo,
-                          child: Text(promo),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _selectedPromotion = value);
-                    _fetchStats();
-                  },
+              Expanded(
+                child: _KpiCard(
+                  title: 'Étudiants',
+                  value: '${stats.studentCount}',
+                  valueColor: blue,
+                  icon: Icons.people_outline,
                 ),
               ),
               const SizedBox(width: 12),
-              IconButton(
-                onPressed: _isLoading ? null : _fetchStats,
-                tooltip: 'Actualiser',
-                icon: _isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh),
+              Expanded(
+                child: _KpiCard(
+                  title: 'Cours',
+                  value: '${stats.courseCount}',
+                  valueColor: blue,
+                  icon: Icons.menu_book_outlined,
+                ),
               ),
             ],
           ),
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _errorMessage!,
-              style: const TextStyle(color: Colors.redAccent),
-            ),
-          ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _KpiCard(
-                  title: 'Moyenne de la classe',
-                  value: '${_moyenneClasse.toStringAsFixed(2)} / 20',
-                  valueColor: const Color(0xFF2962FF),
+                  title: 'Moyenne',
+                  value: '${stats.classAverage.toStringAsFixed(2)} / 20',
+                  valueColor: orange,
                   icon: Icons.show_chart,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: _KpiCard(
-                  title: 'Taux de réussite',
-                  value: '${_tauxReussite.toStringAsFixed(1)} %',
-                  valueColor: const Color(0xFFEF8C18),
-                  icon: Icons.bar_chart,
+                  title: 'Réussite',
+                  value: '${stats.successRate.toStringAsFixed(1)} %',
+                  valueColor: orange,
+                  icon: Icons.check_circle_outline,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-            ),
-            child: _AverageBarChart(items: _chartItems),
-          ),
-          const SizedBox(height: 24),
-          const Text(
-            'Top 5 des étudiants',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          if (_top5.isEmpty)
-            Container(
+          Text('Moyenne par étudiant', style: titleStyle),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F6F8),
-                borderRadius: BorderRadius.circular(12),
+              child: _AverageBarChart(items: stats.averages),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text('Top 5 des étudiants', style: titleStyle),
+          const SizedBox(height: 8),
+          if (stats.top5.isEmpty)
+            const Text('Aucune note enregistrée pour le moment.'),
+          for (final (index, student) in stats.top5.indexed)
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(child: Text('${index + 1}')),
+                title: Text(student.name),
+                subtitle: Text(student.matricule),
+                trailing: Text(
+                  '${student.average.toStringAsFixed(2)} / 20',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
-              child: const Text('Aucune note enregistrée pour le moment.'),
-            )
-          else
-            ...List.generate(_top5.length, (index) {
-              final student = _top5[index];
-              final matricule = (student['matricule'] ?? '').toString();
-              final nom = (student['nom'] ?? '').toString();
-              final moyenne = (student['moyenne'] as num?)?.toDouble() ?? 0.0;
-              final initial = nom.isNotEmpty ? nom[0].toUpperCase() : '?';
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFECEEF2)),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 24,
-                      child: Text(
-                        '${index + 1}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF4B5563),
-                        ),
-                      ),
-                    ),
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundColor: const Color(0xFF9AA2B1),
-                      child: Text(
-                        initial,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        '$matricule, $nom, ${moyenne.toStringAsFixed(2)}/20',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    Text(
-  '${moyenne.toStringAsFixed(2)} / 20',
-  style: const TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    color: Color(0xFF4B5563),
-  ),
-),
-                    
-                  ],
-                ),
-              );
-            }),
+            ),
         ],
       ),
     );
@@ -310,50 +157,38 @@ class _KpiCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 18, color: valueColor),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(title, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                child: Text(
                   value,
                   style: TextStyle(
-                    fontSize: 26,
+                    fontSize: 24,
                     fontWeight: FontWeight.w700,
                     color: valueColor,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Icon(icon, color: const Color(0xFF68B684), size: 22),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 class _AverageBarChart extends StatelessWidget {
-  final List<_Row> items;
+  final List<StudentAverage> items;
 
   const _AverageBarChart({required this.items});
 
@@ -422,9 +257,8 @@ class _AverageBarChart extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: items.map((item) {
                       final moyenne =
-                          ((item['moyenne'] as num?)?.toDouble() ?? 0.0)
-                              .clamp(0.0, maxScore);
-                      final matricule = (item['matricule'] ?? '').toString();
+                          item.average.clamp(0.0, maxScore);
+                      final matricule = item.matricule;
                       final barHeight = (moyenne / maxScore) * chartHeight;
                       final barColor = moyenne >= 10
                           ? const Color(0xFF3B82F6)
@@ -437,7 +271,7 @@ class _AverageBarChart extends StatelessWidget {
                           children: [
                             Tooltip(
                               message:
-                                  '${item['nom'] ?? matricule} : ${moyenne.toStringAsFixed(2)} / 20',
+                                  '${item.name} : ${moyenne.toStringAsFixed(2)} / 20',
                               child: Container(
                                 width: barWidth,
                                 height: barHeight,

@@ -1,65 +1,52 @@
+import 'dart:typed_data';
+
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import 'models/models.dart';
+
+/// Met en page le bulletin en PDF. Les moyennes, la mention et la décision
+/// sont celles calculées par l'API.
 class BulletinPdfService {
-  static Future<void> exportBulletinPdf({
-    required String studentName,
-    required String matricule,
-    required String promotion,
-   required List<dynamic> grades,
-    required double generalAverage,
-    String academicYear = '2026',
-  }) async {
+  /// Ouvre l'aperçu du téléphone, d'où l'on peut enregistrer ou imprimer.
+  static Future<void> export(Bulletin bulletin) => Printing.layoutPdf(
+        name: 'Bulletin_'
+            '${bulletin.student.matricule.replaceAll(RegExp(r'[^\w-]'), '_')}.pdf',
+        onLayout: (_) => build(bulletin),
+      );
+
+  static Future<Uint8List> build(Bulletin bulletin) {
     final pdf = pw.Document();
+    final student = bulletin.student;
+    final now = DateTime.now();
+    final dateEdition = '${now.day.toString().padLeft(2, '0')}/'
+        '${now.month.toString().padLeft(2, '0')}/${now.year}';
 
-    final String cleanName =
-        studentName.trim().isEmpty ? 'Étudiant(e)' : studentName.trim();
-    final String cleanMatricule =
-        matricule.trim().isEmpty ? 'N/A' : matricule.trim();
-    final String cleanPromotion =
-        promotion.trim().isEmpty ? 'N/A' : promotion.trim();
-
-    final String mention = _getMention(generalAverage);
-    final bool isAdmitted = generalAverage >= 10.0;
-    final String decision = isAdmitted ? 'ADMIS(E)' : 'AJOURNÉ(E)';
-
-    final DateTime now = DateTime.now();
-    final String dateEdition =
-        '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
-
-    final List<List<String>> tableData = grades.isEmpty
-        ? [
-            ['-', 'Aucune note disponible pour cet étudiant', '-', '-', '-'],
-          ]
-        : grades.map((item) {
-            final String code =
-                (item['code'] ?? item['course_code'] ?? '').toString().trim();
-            final String title =
-                (item['title'] ?? item['course_title'] ?? '').toString().trim();
-            final double cc = _parseDouble(item['cc_score']);
-            final double exam = _parseDouble(item['exam_score']);
-            final double avg = _parseDouble(
-              item['average'] ?? item['final_score'] ?? item['grade'],
-            );
-
-            return [
-              code.isEmpty ? '-' : code,
-              title.isEmpty ? 'Cours sans titre' : title,
-              cc.toStringAsFixed(2),
-              exam.toStringAsFixed(2),
-              avg.toStringAsFixed(2),
-            ];
-          }).toList();
+    String score(double? value) => value?.toStringAsFixed(2) ?? '-';
+    final tableData = [
+      for (final course in bulletin.courses)
+        [
+          course.code,
+          course.title,
+          '${course.credits}',
+          score(course.cc),
+          score(course.exam),
+          score(course.average),
+        ],
+    ];
+    final (background, foreground) = switch (bulletin.decision) {
+      'Admis' => (PdfColors.green100, PdfColors.green900),
+      'Ajourné' => (PdfColors.red100, PdfColors.red900),
+      _ => (PdfColors.orange100, PdfColors.orange900),
+    };
 
     pdf.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(28),
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
+        build: (_) {
+          return [
               pw.Container(
                 width: double.infinity,
                 padding: const pw.EdgeInsets.all(16),
@@ -131,7 +118,7 @@ class BulletinPdfService {
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
                         pw.Text(
-                          'Étudiant(e) : $cleanName',
+                          'Étudiant(e) : ${student.fullName}',
                           style: pw.TextStyle(
                             fontSize: 12,
                             fontWeight: pw.FontWeight.bold,
@@ -139,7 +126,7 @@ class BulletinPdfService {
                         ),
                         pw.SizedBox(height: 4),
                         pw.Text(
-                          'Matricule : $cleanMatricule',
+                          'Matricule : ${student.matricule}',
                           style: const pw.TextStyle(fontSize: 11),
                         ),
                       ],
@@ -148,16 +135,11 @@ class BulletinPdfService {
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
                         pw.Text(
-                          'Promotion : $cleanPromotion',
+                          'Promotion : ${student.promotion}',
                           style: pw.TextStyle(
                             fontSize: 12,
                             fontWeight: pw.FontWeight.bold,
                           ),
-                        ),
-                        pw.SizedBox(height: 4),
-                        pw.Text(
-                          'Année académique : $academicYear',
-                          style: const pw.TextStyle(fontSize: 11),
                         ),
                       ],
                     ),
@@ -189,11 +171,13 @@ class BulletinPdfService {
                   1: pw.Alignment.centerLeft,
                   2: pw.Alignment.center,
                   3: pw.Alignment.center,
-                  4: pw.Alignment.centerRight,
+                  4: pw.Alignment.center,
+                  5: pw.Alignment.centerRight,
                 },
                 headers: const [
                   'Code',
                   'Cours',
+                  'Crédits',
                   'CC / 20',
                   'Examen / 20',
                   'Moyenne / 20',
@@ -215,7 +199,7 @@ class BulletinPdfService {
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
                         pw.Text(
-                          'Moyenne générale : ${generalAverage.toStringAsFixed(2)} / 20',
+                          'Moyenne ${bulletin.complete ? 'générale' : 'provisoire'} : ${score(bulletin.average)} / 20',
                           style: pw.TextStyle(
                             fontSize: 13,
                             fontWeight: pw.FontWeight.bold,
@@ -224,7 +208,7 @@ class BulletinPdfService {
                         ),
                         pw.SizedBox(height: 4),
                         pw.Text(
-                          'Mention : $mention',
+                          'Mention : ${bulletin.mention ?? '-'}',
                           style: const pw.TextStyle(fontSize: 11),
                         ),
                       ],
@@ -235,26 +219,22 @@ class BulletinPdfService {
                         vertical: 8,
                       ),
                       decoration: pw.BoxDecoration(
-                        color: isAdmitted
-                            ? PdfColors.green100
-                            : PdfColors.red100,
+                        color: background,
                         borderRadius: pw.BorderRadius.circular(4),
                       ),
                       child: pw.Text(
-                        'Décision : $decision',
+                        'Décision : ${bulletin.decision}',
                         style: pw.TextStyle(
                           fontWeight: pw.FontWeight.bold,
                           fontSize: 11,
-                          color: isAdmitted
-                              ? PdfColors.green900
-                              : PdfColors.red900,
+                          color: foreground,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              pw.Spacer(),
+              pw.SizedBox(height: 40),
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
@@ -284,35 +264,11 @@ class BulletinPdfService {
                   ),
                 ],
               ),
-            ],
-          );
+          ];
         },
       ),
     );
 
-    final String safeName = cleanName
-        .replaceAll(RegExp(r'\s+'), '_')
-        .replaceAll(RegExp(r'[^\w\-]'), '');
-    final String safeMatricule =
-        cleanMatricule.replaceAll(RegExp(r'[^\w\-]'), '_');
-
-    await Printing.layoutPdf(
-      name: 'Bulletin_${safeMatricule}_$safeName.pdf',
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-    );
-  }
-
-  static double _parseDouble(dynamic value) {
-    if (value == null) return 0.0;
-    if (value is num) return value.toDouble();
-    return double.tryParse(value.toString().replaceAll(',', '.').trim()) ?? 0.0;
-  }
-
-  static String _getMention(double avg) {
-    if (avg >= 16) return 'Très Bien';
-    if (avg >= 14) return 'Bien';
-    if (avg >= 12) return 'Assez Bien';
-    if (avg >= 10) return 'Passable';
-    return 'Insuffisant';
+    return pdf.save();
   }
 }
